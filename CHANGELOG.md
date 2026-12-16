@@ -4,10 +4,21 @@ Semua perubahan penting pada repo `control-plane` dicatat di file ini.
 
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), dan proyek ini memakai
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Versi ada di `package.json`; tag git `vX.Y.Z` (annotated).
-Image dibangun lokal di VPS dengan tag short SHA commit (`control-plane:<sha7>`) — **TEMPORARY** sampai GHCR/CI deploy
-(infra `docs/03-operations/control-plane.md`).
+Image dibangun CI dan di-push ke `ghcr.io/bima-creative-tech/control-plane` (`:sha-<12>` dari main, `:X.Y.Z` dari tag
+`vX.Y.Z`); build lokal di VPS (`control-plane:<sha7>`) hanya untuk darurat.
 
 ## [Unreleased]
+
+### Changed
+
+- (2026-12-16) CI `security.yml`: job `docker-image` jalan setelah semua job pemeriksaan hijau dan push image ke
+  `ghcr.io/bima-creative-tech/control-plane` (`:sha-<12>` dari main, `:X.Y.Z` dari tag `vX.Y.Z` = `version`
+  package.json). Platform blueprint P1b A2: deploy berdasarkan tag, tidak lagi build di VPS.
+
+### Security
+
+- (2026-12-16) Base image Node.js 24.22.1 → 24.24.0 (`node:24.24.0-alpine`, Alpine 3.25, pin digest `sha256:0b019592…`):
+  busybox CVE-2026-140044, openssl CVE-2026-107494 dan CVE-2026-124709 (Trivy terjadwal merah sejak 2026-12-07).
 
 ### Added
 - Klien **bebas tagihan permanen** (`clients.billing_exempt`, `bctone_registrations.billing_exempt`; migrasi
