@@ -1,13 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { BUSINESS_TYPES, businessTerms } from "@/lib/business-terms";
+import { BUSINESS_TYPES, boardPath, businessTerms } from "@/lib/business-terms";
 import { changeText, fillDays, niceMax, parseSalesParams, pctChange, periodRange, salesQuery, wibDate } from "@/lib/sales";
 
 // Dashboard Penjualan (owner 2026-12-20): klien fnb/retail.
 describe("sales dashboard", () => {
   it("hanya fnb & retail yang punya Dashboard Penjualan", () => {
-    expect(BUSINESS_TYPES.filter((b) => businessTerms(b).sales)).toEqual(["fnb", "retail"]);
-    expect(businessTerms("fnb").sales).toBe("fnb");
-    expect(businessTerms(null).sales).toBe(false);
+    expect(BUSINESS_TYPES.filter((b) => businessTerms(b).board)).toEqual(["fnb", "retail", "jasa", "bengkel"]);
+    expect(businessTerms("fnb").board).toBe("fnb");
+    expect(businessTerms(null).board).toBe(false);
+    expect(BUSINESS_TYPES.map((b) => boardPath(businessTerms(b)))).toEqual([
+      "/dashboard/penjualan", "/dashboard/penjualan", "/dashboard/jasa", "/dashboard/bengkel", null, null, null, null, null]);
   });
 
   it("parameter: periode 7/30/90 (default 30), slug ber-tanda hubung, outlet aman", () => {

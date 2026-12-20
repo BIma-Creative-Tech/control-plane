@@ -22,20 +22,23 @@ export type BusinessTerms = {
   work: string;
   /** Serah terima (BAST) & biaya produksi/margin relevan (proyek/event, manufaktur). */
   hasBast: boolean;
-  /** Dashboard Penjualan (POS/toko, owner 2026-12-20): fnb menonjolkan jam ramai, retail stok; false = tidak ada. */
-  sales: false | "fnb" | "retail";
+  /**
+   * Dashboard khusus bisnis (owner 2026-12-20): fnb/retail → Dashboard Penjualan (/dashboard/penjualan; fnb menonjolkan
+   * jam ramai, retail stok), jasa → /dashboard/jasa, bengkel → /dashboard/bengkel; false = dashboard penawaran/pesanan.
+   */
+  board: false | "fnb" | "retail" | "jasa" | "bengkel";
 };
 
 const TERMS: Record<BusinessType, BusinessTerms> = {
-  fnb: { order: "Pesanan", work: "Dikirim/Selesai", hasBast: false, sales: "fnb" },
-  retail: { order: "Pesanan", work: "Dikirim/Selesai", hasBast: false, sales: "retail" },
-  kecantikan: { order: "Pesanan", work: "Dikirim/Selesai", hasBast: false, sales: false },
-  lainnya: { order: "Pesanan", work: "Dikirim/Selesai", hasBast: false, sales: false },
-  distribusi: { order: "Sales Order", work: "Dikirim", hasBast: false, sales: false },
-  jasa: { order: "Order Jasa", work: "Dikerjakan", hasBast: false, sales: false },
-  bengkel: { order: "Order Servis", work: "Dikerjakan", hasBast: false, sales: false },
-  manufaktur: { order: "Order Produksi", work: "Produksi", hasBast: false, sales: false },
-  proyek: { order: "Order Kerja", work: "Produksi", hasBast: true, sales: false },
+  fnb: { order: "Pesanan", work: "Dikirim/Selesai", hasBast: false, board: "fnb" },
+  retail: { order: "Pesanan", work: "Dikirim/Selesai", hasBast: false, board: "retail" },
+  kecantikan: { order: "Pesanan", work: "Dikirim/Selesai", hasBast: false, board: false },
+  lainnya: { order: "Pesanan", work: "Dikirim/Selesai", hasBast: false, board: false },
+  distribusi: { order: "Sales Order", work: "Dikirim", hasBast: false, board: false },
+  jasa: { order: "Order Jasa", work: "Dikerjakan", hasBast: false, board: "jasa" },
+  bengkel: { order: "Order Servis", work: "Dikerjakan", hasBast: false, board: "bengkel" },
+  manufaktur: { order: "Order Produksi", work: "Produksi", hasBast: false, board: false },
+  proyek: { order: "Order Kerja", work: "Produksi", hasBast: true, board: false },
 };
 
 export function isBusinessType(v: unknown): v is BusinessType {
@@ -74,4 +77,12 @@ export function ruleLabelFor(code: string, t: BusinessTerms): string | null {
     TIMESHEET_CANCELLED_SO: `Timesheet di ${o} batal`,
   };
   return m[code] ?? null;
+}
+
+/** Halaman dashboard khusus untuk jenis usaha; null = dashboard penawaran/pesanan bawaan. */
+export function boardPath(t: BusinessTerms): string | null {
+  if (t.board === "fnb" || t.board === "retail") return "/dashboard/penjualan";
+  if (t.board === "jasa") return "/dashboard/jasa";
+  if (t.board === "bengkel") return "/dashboard/bengkel";
+  return null;
 }
