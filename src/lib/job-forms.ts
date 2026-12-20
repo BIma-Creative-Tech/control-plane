@@ -5,6 +5,7 @@
  */
 import { z } from "zod";
 import { EMAIL_REGEX, FQDN_REGEX, LOGIN_REGEX, PLATFORM_SLUG, UUID_REGEX } from "./job-contract";
+import { BUSINESS_TYPES } from "./business-terms";
 import { SLUG_REGEX } from "./slug";
 
 const uuid = z.string().regex(UUID_REGEX);
@@ -65,6 +66,8 @@ export const formSchemas = {
       host: optionalHost,
     })
     .strict(),
+  /** Jenis usaha klien (istilah dashboard); "" = istilah umum (null). */
+  setClientIndustry: z.object({ clientId: uuid, industry: z.enum([...BUSINESS_TYPES, ""]) }).strict(),
 } as const;
 
 export type FormName = keyof typeof formSchemas;

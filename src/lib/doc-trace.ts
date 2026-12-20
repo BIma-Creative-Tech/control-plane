@@ -21,22 +21,22 @@ export type DocTraceIssue = {
 /** Nama aturan (kode dari custom_doc_trace); kode baru yang belum dikenal → pesan isu dari Odoo / kodenya. */
 export const RULE_LABEL: Record<string, string> = {
   ZERO_BILL: "Tagihan vendor Rp 0 / ganda",
-  PO_NO_PROJECT: "PO tanpa proyek SPK",
-  PO_ORPHAN: "PO tidak tertaut SPK",
+  PO_NO_PROJECT: "PO tanpa proyek pesanan",
+  PO_ORPHAN: "PO tidak tertaut pesanan",
   PO_RECREATED: "PO dibuat ulang tanpa link",
   PROJECT_QUOTE_NAME: "Nama proyek masih nomor penawaran",
-  MO_NO_PROJECT: "Produksi (MO) tanpa proyek SPK",
-  PICKING_NO_PROJECT: "Pengiriman/penerimaan tanpa proyek SPK",
+  MO_NO_PROJECT: "Produksi (MO) tanpa proyek pesanan",
+  PICKING_NO_PROJECT: "Pengiriman/penerimaan tanpa proyek pesanan",
   BILL_NO_PO_LINK: "Tagihan vendor tidak tertaut baris PO",
-  INV_NO_SO_LINK: "Invoice tidak tertaut baris SPK",
-  ACTIVE_UNDER_CANCELLED_SO: "Dokumen aktif di bawah SPK batal",
+  INV_NO_SO_LINK: "Invoice tidak tertaut baris pesanan",
+  ACTIVE_UNDER_CANCELLED_SO: "Dokumen aktif di bawah pesanan batal",
   COPIED_UNLINKED: "Hasil duplikasi tanpa link",
   PAYMENT_UNRECONCILED: "Pembayaran belum direkonsiliasi",
-  TIMESHEET_CANCELLED_SO: "Timesheet di SPK batal",
+  TIMESHEET_CANCELLED_SO: "Timesheet di pesanan batal",
 };
 
 export const MODEL_LABEL: Record<string, string> = {
-  "sale.order": "SPK",
+  "sale.order": "Pesanan",
   "purchase.order": "PO",
   "stock.picking": "Transfer stok",
   "mrp.production": "MO",

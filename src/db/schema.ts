@@ -185,9 +185,18 @@ export const clients = pgTable(
      * diperpanjang otomatis oleh tick (tidak pernah past_due/suspend). Migrasi 0012, default false = perilaku lama.
      */
     billingExempt: boolean("billing_exempt").notNull().default(false),
+    /**
+     * Jenis usaha (owner 2026-12-20, migrasi 0013): istilah dashboard per bisnis klien (lib/business-terms.ts).
+     * null = istilah umum. Diisi dari registrasi BCTOne saat provisioning; superadmin dapat mengubah di halaman klien.
+     */
+    industry: text("industry"),
   },
   (t) => [
     uniqueIndex("clients_slug_uq").on(t.slug),
+    check(
+      "clients_industry",
+      sql`${t.industry} IS NULL OR ${t.industry} IN ('fnb','retail','jasa','bengkel','distribusi','manufaktur','kecantikan','lainnya','proyek')`,
+    ),
     check("clients_slug_format", sql`${t.slug} ~ '^[a-z0-9-]{3,30}$'`),
     uniqueIndex("clients_one_platform_uq").on(t.isPlatform).where(sql`${t.isPlatform}`),
   ],

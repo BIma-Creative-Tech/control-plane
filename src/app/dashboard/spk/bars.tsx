@@ -1,3 +1,5 @@
+import { trackLabel, type BusinessTerms } from "@/lib/business-terms";
+
 
 /**
  * Bar tanpa atribut style (CSP control-plane: style-src 'self' 'nonce-…' memblokir style inline).
@@ -22,7 +24,7 @@ export function StageBar(props: { stages: { stage: string; count: number; href: 
   const offsets = widths.map((_, i) => widths.slice(0, i).reduce((a, b) => a + b, 0));
   const anyActive = props.stages.some((s) => s.active);
   return (
-    <svg viewBox="0 0 1000 32" preserveAspectRatio="none" className="h-8 w-full overflow-hidden rounded-lg" role="img" aria-label="Distribusi tahap SPK">
+    <svg viewBox="0 0 1000 32" preserveAspectRatio="none" className="h-8 w-full overflow-hidden rounded-lg" role="img" aria-label="Distribusi tahap pengerjaan">
       {props.stages.map((s, i) => (
         <a key={s.stage} href={s.href}>
           <title>{`${s.stage}: ${s.count}`}</title>
@@ -73,13 +75,13 @@ export function FunnelBar(props: { value: number; max: number; label: string; ac
 const TRACK_STEPS = [
   { key: "penawaran", label: "Penawaran" },
   { key: "terkirim", label: "Terkirim" },
-  { key: "spk", label: "SPK" },
+  { key: "spk", label: "Pesanan" },
   { key: "produksi", label: "Produksi" },
   { key: "ditagih", label: "Ditagih" },
   { key: "lunas", label: "Lunas" },
 ];
 
-/** Segmen tahap Penawaran → Terkirim → SPK → Produksi → Ditagih → Lunas (terisi = sudah dilewati). */
+/** Segmen tahap Penawaran → Terkirim → Pesanan → Pengerjaan → Ditagih → Lunas (terisi = sudah dilewati). */
 export function TrackSteps({ track }: { track: string }) {
   const at = TRACK_STEPS.findIndex((s) => s.key === track);
   return (
@@ -91,8 +93,8 @@ export function TrackSteps({ track }: { track: string }) {
   );
 }
 
-/** Stepper besar untuk detail SPK: label + penanda tahap aktif. */
-export function TrackStepper({ track }: { track: string }) {
+/** Stepper besar untuk detail pesanan: label (istilah klien) + penanda tahap aktif. */
+export function TrackStepper({ track, terms }: { track: string; terms: BusinessTerms }) {
   const at = TRACK_STEPS.findIndex((s) => s.key === track);
   return (
     <ol className="grid grid-cols-6 gap-1.5" aria-label="Tahap penawaran sampai pelunasan">
@@ -101,7 +103,7 @@ export function TrackStepper({ track }: { track: string }) {
         return (
           <li key={s.key} aria-current={i === at ? "step" : undefined}>
             <span className={`block h-1.5 rounded-full ${done ? (track === "lunas" ? "bg-emerald-500" : "bg-foreground") : "bg-muted"}`} />
-            <span className={`mt-1.5 block truncate text-xs ${i === at ? "font-semibold text-foreground" : "text-muted-foreground"}`}>{s.label}</span>
+            <span className={`mt-1.5 block truncate text-xs ${i === at ? "font-semibold text-foreground" : "text-muted-foreground"}`}>{s.key === "spk" || s.key === "produksi" ? trackLabel(s.key, terms) : s.label}</span>
           </li>
         );
       })}

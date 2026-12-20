@@ -193,7 +193,7 @@ export async function getQuotationTracker(sub: string, access: ClientAccess, p: 
       { key: "penawaran", label: "Penawaran dibuat", reached: a.quotations, current: a.cur_penawaran },
       // Terkirim = semua yang sudah lewat draft (SPK yang dikonfirmasi tanpa "Mark as Sent" tetap terhitung).
       { key: "terkirim", label: "Penawaran terkirim", reached: a.quotations - a.cur_penawaran, current: a.cur_terkirim },
-      { key: "spk", label: "SPK", reached: a.spk, current: a.cur_spk },
+      { key: "spk", label: "Pesanan", reached: a.spk, current: a.cur_spk },
       { key: "pengadaan", label: "Pengadaan (PO)", reached: a.pengadaan, current: 0 },
       { key: "produksi", label: "Produksi", reached: a.produksi, current: a.cur_produksi },
       { key: "dikirim", label: "Terkirim (surat jalan)", reached: a.dikirim, current: 0 },

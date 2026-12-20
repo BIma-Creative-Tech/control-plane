@@ -10,7 +10,7 @@ import { Badge, EmptyRow, LINK, MockupBadge, Muted, Panel, ROW, TD, TH, rise, to
  * Biaya produksi & margin SPK (plan infra 19) — HANYA dirender untuk canSeeValue (pemanggil). Komponen biaya dari
  * data mart: material = MAX(terpakai, PO barang), jasa = MAX(tagihan vendor, PO jasa), tenaga kerja = timesheet.
  */
-export function CostPanel({ cost, mockup }: { cost: SpkCost; mockup?: boolean }) {
+export function CostPanel({ cost, mockup, order }: { cost: SpkCost; mockup?: boolean; order: string }) {
   const tone = marginTone(cost.marginPct);
   const marginText = {
     good: "text-emerald-700 dark:text-emerald-300", warn: "text-amber-700 dark:text-amber-300",
@@ -22,7 +22,7 @@ export function CostPanel({ cost, mockup }: { cost: SpkCost; mockup?: boolean })
       <div className="grid gap-5 p-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         <div className="space-y-3">
           <dl className="grid grid-cols-2 gap-3">
-            <Figure label="Nilai SPK (tanpa PPN)" value={rupiah(cost.valueUntaxed)} badge={mockup ? <MockupBadge /> : null} />
+            <Figure label={`Nilai ${order} (tanpa PPN)`} value={rupiah(cost.valueUntaxed)} badge={mockup ? <MockupBadge /> : null} />
             <Figure label="PPN" value={rupiah(cost.valueTax)} note={`total dengan PPN ${rupiah(cost.valueUntaxed + cost.valueTax)}`} />
             <Figure label="Total biaya produksi" value={rupiah(cost.total)} />
             <Figure label="Margin" value={rupiah(cost.margin)} note={persen(cost.marginPct)} className={marginText} />
@@ -135,7 +135,7 @@ export function BastBadge({ bast, className }: { bast: BastCounts; className?: s
 }
 
 /** BAST per SPK (plan infra 19, modul custom_bast): status tanda tangan kedua pihak + lokasi GPS saat TTD. */
-export function BastPanel({ basts }: { basts: BastDoc[] }) {
+export function BastPanel({ basts, order }: { basts: BastDoc[]; order: string }) {
   const active = basts.filter((b) => b.state !== "voided");
   const done = active.filter((b) => b.state === "completed").length;
   return (
@@ -174,7 +174,7 @@ export function BastPanel({ basts }: { basts: BastDoc[] }) {
                 </tr>
               );
             })}
-            {basts.length === 0 ? <EmptyRow cols={5}>Belum ada BAST — buat lewat tombol Generate BAST di SPK (Odoo)</EmptyRow> : null}
+            {basts.length === 0 ? <EmptyRow cols={5}>Belum ada BAST — buat lewat tombol Generate BAST di {order} (Odoo)</EmptyRow> : null}
           </tbody>
         </table>
       </div>

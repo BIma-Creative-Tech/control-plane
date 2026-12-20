@@ -23,6 +23,7 @@ export async function getTenantBySlug(db: Db, slug: string) {
           isPlatform: clients.isPlatform,
           createdAt: clients.createdAt,
           terminatedAt: clients.terminatedAt,
+          industry: clients.industry,
         })
         .from(clients)
         .where(eq(clients.slug, slug))

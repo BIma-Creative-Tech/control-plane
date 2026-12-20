@@ -1,0 +1,2 @@
+ALTER TABLE "clients" ADD COLUMN "industry" text;--> statement-breakpoint
+ALTER TABLE "clients" ADD CONSTRAINT "clients_industry" CHECK ("clients"."industry" IS NULL OR "clients"."industry" IN ('fnb','retail','jasa','bengkel','distribusi','manufaktur','kecantikan','lainnya','proyek'));

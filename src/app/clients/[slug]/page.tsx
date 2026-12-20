@@ -14,7 +14,8 @@ import { listEnvironmentsForClient, listJobs } from "@/server/queries";
 import { JobTable, ResultBanner, StatusBadge } from "../../jobs/components";
 import { Nav } from "../../nav";
 import { SubmitButton } from "@/components/submit-button";
-import { createEnvironmentAction, syncTenantAction, tenantStateAction } from "../actions";
+import { createEnvironmentAction, setClientIndustryAction, syncTenantAction, tenantStateAction } from "../actions";
+import { BUSINESS_TYPES, BUSINESS_TYPE_LABEL, businessTerms, flowText, isBusinessType } from "@/lib/business-terms";
 import { createDomainAction, deleteDomainAction, updateDomainAction } from "../domain-actions";
 import { DnsChecklistTable } from "../../domains/checklist";
 import { DOMAIN_PURPOSES, ENV_LINK_PURPOSES } from "@/lib/domains";
@@ -97,6 +98,13 @@ export default async function ClientPage(props: PageProps<"/clients/[slug]">) {
             Isolasi: <span className="font-mono">{client.isolation}</span>
           </div>
           <div>
+            Jenis usaha:{" "}
+            <span>{client.industry && isBusinessType(client.industry) ? BUSINESS_TYPE_LABEL[client.industry] : "— (istilah umum)"}</span>
+            <span className="ml-1 text-xs text-slate-500">
+              · dashboard: {businessTerms(client.industry).order}, {flowText(businessTerms(client.industry))}
+            </span>
+          </div>
+          <div>
             Organization Keycloak: <span className="font-mono">{client.kcOrgId ?? "— (belum dibuat)"}</span>
           </div>
           <div>
@@ -104,6 +112,25 @@ export default async function ClientPage(props: PageProps<"/clients/[slug]">) {
             {client.terminatedAt ? <span className="ml-2 text-red-700">terminated {client.terminatedAt.toISOString().slice(0, 10)}</span> : null}
           </div>
         </section>
+
+        {canManage && !client.isPlatform ? (
+          <form action={setClientIndustryAction} className="flex flex-wrap items-center gap-2 rounded border bg-white p-4 text-sm">
+            <input type="hidden" name="clientId" value={client.id} />
+            <label>
+              Jenis usaha{" "}
+              <select name="industry" defaultValue={client.industry ?? ""} className={input}>
+                <option value="">— istilah umum (Pesanan)</option>
+                {BUSINESS_TYPES.map((b) => (
+                  <option key={b} value={b}>
+                    {BUSINESS_TYPE_LABEL[b]} · {businessTerms(b).order}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <SubmitButton className={btn}>Simpan</SubmitButton>
+            <span className="text-xs text-slate-500">Istilah dan alur di dashboard klien (mis. Pesanan, Order Kerja) mengikuti jenis usaha.</span>
+          </form>
+        ) : null}
 
         <section className="space-y-2">
           <h2 className="font-semibold">Environment</h2>

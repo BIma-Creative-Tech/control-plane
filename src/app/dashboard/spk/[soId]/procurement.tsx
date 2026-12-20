@@ -16,6 +16,8 @@ export function Procurement(props: {
   products: Record<string, string>;
   vendorPayments?: VendorPayment[];
   canSeeValue: boolean;
+  /** Istilah pesanan klien (lib/business-terms). */
+  order: string;
 }) {
   const { rows, mos, deliveries } = groupProcurement(props.scm, props.vendorPayments);
   const href = (kind: ScmKind | "payment", id: number) => docHref(props.client, props.soId, kind, id);
@@ -89,7 +91,7 @@ export function Procurement(props: {
                 </tr>
               );
             })}
-            {rows.length === 0 ? <EmptyRow cols={cols}>Belum ada PO untuk SPK ini</EmptyRow> : null}
+            {rows.length === 0 ? <EmptyRow cols={cols}>Belum ada PO untuk {props.order} ini</EmptyRow> : null}
           </tbody>
         </table>
       </div>

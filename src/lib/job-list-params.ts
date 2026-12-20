@@ -85,6 +85,8 @@ export const ACTION_RESULT_CODES = [
   // BCTOne Console › Tagihan
   "pph23_required",
   "payment_reported",
+  // Jenis usaha klien (istilah dashboard)
+  "industry_saved",
 ] as const;
 export type ActionResultCode = (typeof ACTION_RESULT_CODES)[number];
 
@@ -142,6 +144,7 @@ export const ACTION_RESULT_TEXT: Record<ActionResultCode, string> = {
   approve_required: "Realm prod/demo: centang persetujuan eksplisit sebelum menerapkan.",
   pph23_required: "Perusahaan Anda memotong PPh 23: isi nomor bukti potong.",
   payment_reported: "Pembayaran dilaporkan. Tim kami akan mengonfirmasi setelah dana diterima (biasanya 1 hari kerja).",
+  industry_saved: "Jenis usaha disimpan. Istilah dashboard klien mengikuti jenis usaha ini.",
   plan_limit: "Batas jumlah user paket langganan tercapai (user aktif + undangan + yang sedang diproses). Hubungi admin platform untuk menaikkan paket.",
   updated: "Perubahan tersimpan.",
   deleted: "Data dihapus.",

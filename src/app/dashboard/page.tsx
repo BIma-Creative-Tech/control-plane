@@ -3,6 +3,8 @@ import { Icon, type IconName } from "@/components/icon";
 import { datamartEnabled } from "@/db/datamart";
 import { requirePermission } from "@/lib/authz";
 import { logger } from "@/lib/logger";
+import { businessTerms, flowText, type BusinessTerms } from "@/lib/business-terms";
+import { termsForClients } from "@/server/business-terms";
 import { listAccess, type ClientAccess } from "@/server/spk-dashboard";
 import { Nav } from "../nav";
 import { PageHeader, rise } from "./ui";
@@ -20,6 +22,8 @@ export default async function DashboardPage() {
       logger.error({ err: err instanceof Error ? err.name : "unknown" }, "dashboard: baca mart_user_access gagal");
     }
   }
+  const terms: Map<string, BusinessTerms> = access.length ? await termsForClients(access.map((a) => a.client)) : new Map();
+  const tOf = (client: string) => terms.get(client) ?? businessTerms(null);
   return (
     <>
       <Nav session={session} />
@@ -33,17 +37,17 @@ export default async function DashboardPage() {
         ) : null}
         {!failed && access.length === 0 ? (
           <p className="rounded-xl border border-dashed bg-card p-6 text-sm text-muted-foreground">
-            Belum ada data. Dashboard SPK tampil untuk akun yang terhubung ke Odoo perusahaan Anda (login SSO).
+            Belum ada data. Dashboard penjualan tampil untuk akun yang terhubung ke Odoo perusahaan Anda (login SSO).
           </p>
         ) : null}
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {access.flatMap((a, i) => [
             <Card key={`${a.client}-quotation`} index={i * 2} client={a.client} icon="presention-chart"
               href={`/dashboard/quotation?client=${a.client}`} title="Quotation Tracker"
-              body={`Lead → Penawaran → SPK → Produksi → Penagihan → Pembayaran · ${a.name}`} />,
+              body={`Lead → ${flowText(tOf(a.client))} · ${a.name}`} />,
             <Card key={`${a.client}-spk`} index={i * 2 + 1} client={a.client} icon="clipboard-tick"
-              href={`/dashboard/spk?client=${a.client}`} title="Dashboard SPK"
-              body={`${a.canSeeValue ? "Status & nilai proyek" : "Status pengerjaan"} · ${a.name}`} />,
+              href={`/dashboard/spk?client=${a.client}`} title={`Dashboard ${tOf(a.client).order}`}
+              body={`${a.canSeeValue ? `Status & nilai ${tOf(a.client).order.toLowerCase()}` : "Status pengerjaan"} · ${a.name}`} />,
           ])}
         </div>
       </main>

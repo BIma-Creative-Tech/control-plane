@@ -28,7 +28,7 @@ export const ACTIVITY_LABEL: Record<string, string> = {
 
 /** Quotation Tracker (plan infra 15): label & warna tahap `mart_spk.tracker_stage`. */
 export const TRACK_LABEL: Record<string, string> = {
-  penawaran: "Penawaran dibuat", terkirim: "Penawaran terkirim", spk: "SPK", produksi: "Produksi", ditagih: "Ditagih", lunas: "Lunas", batal: "Batal",
+  penawaran: "Penawaran dibuat", terkirim: "Penawaran terkirim", spk: "Pesanan", produksi: "Produksi", ditagih: "Ditagih", lunas: "Lunas", batal: "Batal",
 };
 const TRACK_TONE: Record<string, string> = {
   penawaran: "bg-stone-500/15 text-stone-800 ring-stone-600/25 dark:text-stone-200 dark:ring-stone-400/30",

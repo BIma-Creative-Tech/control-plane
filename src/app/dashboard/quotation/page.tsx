@@ -8,7 +8,9 @@ import { TRACK_LABEL, rupiah, rupiahCompact, stageTone, tanggal, trackTone } fro
 import { odooUrlFor } from "@/lib/odoo-links";
 import { parseTrackerParams, trackerQuery } from "@/lib/spk-params";
 import { getQuotationTracker } from "@/server/quotation-tracker";
+import { termsForClient } from "@/server/business-terms";
 import { accessFor, listAccess } from "@/server/spk-dashboard";
+import { trackLabel } from "@/lib/business-terms";
 import { Nav } from "../../nav";
 import { FunnelBar, Progress, TrackSteps } from "../spk/bars";
 import {
@@ -43,7 +45,9 @@ export default async function QuotationTrackerPage(props: PageProps<"/dashboard/
   }
   const access = await accessFor(sub, p.client);
   if (!access) redirect("/forbidden");
-  const d = await getQuotationTracker(sub, access, p);
+  const [d, terms] = await Promise.all([getQuotationTracker(sub, access, p), termsForClient(access.client)]);
+  const o = terms.order;
+  const stepLabel = (key: string, label: string) => (key === "spk" ? o : key === "produksi" ? terms.work : label);
   const pages = Math.max(1, Math.ceil(d.total / p.pageSize));
   const top = Math.max(1, d.funnel[0]?.reached ?? 1);
   const odoo = odooUrlFor(access.client);
@@ -54,10 +58,10 @@ export default async function QuotationTrackerPage(props: PageProps<"/dashboard/
       <Nav session={session} />
       <main className="mx-auto max-w-[1600px] space-y-5 px-4 py-6 sm:px-6">
         <PageHeader eyebrow={access.client} title="Quotation Tracker"
-          subtitle="Lead → Penawaran (dibuat/terkirim) → SPK → Pengadaan → Produksi → Pengiriman → Penagihan → Pembayaran"
+          subtitle={`Lead → Penawaran (dibuat/terkirim) → ${o} → Pengadaan → ${terms.work} → Pengiriman → Penagihan → Pembayaran`}
           refreshedAt={d.refreshedAt} refreshNote="otomatis ±2 menit setelah ada perubahan di Odoo"
           actions={<>
-            <DashboardTabs client={access.client} active="quotation" />
+            <DashboardTabs client={access.client} active="quotation" order={o} />
             {odoo ? <ButtonLink href={`${odoo}/odoo`} icon="export-arrow-01" primary external>Buka Odoo</ButtonLink> : null}
           </>} />
 
@@ -75,15 +79,15 @@ export default async function QuotationTrackerPage(props: PageProps<"/dashboard/
                     {String(i + 1).padStart(2, "0")}
                   </span>
                 </div>
-                <div className={`mt-3 line-clamp-2 min-h-8 text-xs leading-4 font-medium ${active ? "opacity-80" : "text-muted-foreground"}`}>{s.label}</div>
+                <div className={`mt-3 line-clamp-2 min-h-8 text-xs leading-4 font-medium ${active ? "opacity-80" : "text-muted-foreground"}`}>{stepLabel(s.key, s.label)}</div>
                 <div className="text-2xl font-bold tracking-tight"><NumberTicker value={s.reached} /></div>
-                <FunnelBar value={s.reached} max={top} label={`${s.label}: ${s.reached}`} active={active} />
+                <FunnelBar value={s.reached} max={top} label={`${stepLabel(s.key, s.label)}: ${s.reached}`} active={active} />
                 <div className={`mt-2 text-xs ${active ? "opacity-80" : "text-muted-foreground"}`}>
                   {s.key === "absensi"
                     ? `${d.crewHours.toLocaleString("id-ID")} jam kru`
                     : s.key === "lunas" ? "pembayaran penuh"
                     : s.key === "lead" ? `${s.current.toLocaleString("id-ID")} belum ada penawaran`
-                    : info ? "SPK aktif" : `${s.current.toLocaleString("id-ID")} berhenti di sini`}
+                    : info ? `${o} aktif` : `${s.current.toLocaleString("id-ID")} berhenti di sini`}
                 </div>
                 {s.amount !== undefined ? (
                   <div className="mt-0.5 text-xs font-semibold" title={rupiah(s.amount)}>
@@ -111,7 +115,7 @@ export default async function QuotationTrackerPage(props: PageProps<"/dashboard/
             <ValueGroup title="Penjualan" icon="chart-2" cols="sm:grid-cols-3" items={[
               { label: "Pipeline lead", value: d.value.pipeline, mockup: d.value.isMockup },
               { label: "Penawaran terbuka", value: d.value.quoted },
-              { label: "Nilai SPK", value: d.value.spk },
+              { label: `Nilai ${o}`, value: d.value.spk },
             ]} />
             <ValueGroup title="Penagihan" icon="receipt-2" cols="sm:grid-cols-4" items={[
               { label: "Sudah ditagih", value: d.value.invoiced },
@@ -132,13 +136,13 @@ export default async function QuotationTrackerPage(props: PageProps<"/dashboard/
             <label className="relative min-w-0 flex-1 basis-64">
               <span className="sr-only">Cari</span>
               <Icon name="search-normal" className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-              <input name="q" defaultValue={p.q} maxLength={60} placeholder="Cari no penawaran/SPK, klien, brand, AE"
+              <input name="q" defaultValue={p.q} maxLength={60} placeholder={`Cari no penawaran/${o}, klien, brand, AE`}
                 className={`${INPUT} w-full pl-9`} />
             </label>
             <label className="sr-only" htmlFor="track">Tahap</label>
             <select id="track" name="track" defaultValue={p.track} className={INPUT}>
               <option value="">Semua tahap (tanpa batal)</option>
-              {Object.entries(TRACK_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+              {Object.keys(TRACK_LABEL).map((k) => <option key={k} value={k}>{trackLabel(k, terms)}</option>)}
             </select>
             <label className="sr-only" htmlFor="sort">Urutkan</label>
             <select id="sort" name="sort" defaultValue={p.sort} className={INPUT}>
@@ -159,10 +163,10 @@ export default async function QuotationTrackerPage(props: PageProps<"/dashboard/
             <table className="w-full text-left text-sm">
               <thead className="bg-muted/50">
                 <tr>
-                  <th className={TH}>No Penawaran / SPK</th>
+                  <th className={TH}>No Penawaran / {o}</th>
                   <th className={TH}>Klien / Brand</th>
                   <th className={TH}>Tahap</th>
-                  <th className={`hidden md:table-cell ${TH}`}>Produksi</th>
+                  <th className={`hidden md:table-cell ${TH}`}>{terms.work}</th>
                   <th className={`hidden xl:table-cell ${TH}`}>Pengadaan &amp; kirim</th>
                   <th className={`hidden text-right lg:table-cell ${TH}`}>Absensi kru</th>
                   <th className={TH}>Penagihan</th>
@@ -183,7 +187,7 @@ export default async function QuotationTrackerPage(props: PageProps<"/dashboard/
                     </td>
                     <td className={TD}><div className="font-medium">{r.customer ?? "-"}</div><div className="text-xs text-muted-foreground">{r.brand}</div></td>
                     <td className={TD}>
-                      <Badge tone={trackTone(r.track)}>{TRACK_LABEL[r.track] ?? r.track}</Badge>
+                      <Badge tone={trackTone(r.track)}>{trackLabel(r.track, terms)}</Badge>
                       <TrackSteps track={r.track} />
                     </td>
                     <td className={`hidden md:table-cell ${TD}`}>

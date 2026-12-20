@@ -72,6 +72,45 @@ export async function createClientAction(formData: FormData): Promise<void> {
   redirect(code === "created" ? `/clients/${parsed.data.slug}?r=created` : `/clients?r=${code}`);
 }
 
+/** Jenis usaha klien (owner 2026-12-20): istilah dashboard (Pesanan/Order Kerja/…) mengikuti bisnis klien. */
+export async function setClientIndustryAction(formData: FormData): Promise<void> {
+  const session = await requirePermission("clients:manage");
+  if (!(await assertSameOrigin())) redirect("/clients?r=origin");
+  const parsed = parseForm("setClientIndustry", formData.entries());
+  if (!parsed.success) redirect("/clients?r=invalid");
+  const actor = await actorFromSession(session);
+  if (!actor) redirect("/clients?r=reauth");
+  const meta = await requestMeta();
+  const industry = parsed.data.industry === "" ? null : parsed.data.industry;
+  const slug = await getDb().transaction(async (tx) => {
+    const [cur] = await tx
+      .select({ slug: clients.slug, industry: clients.industry })
+      .from(clients)
+      .where(eq(clients.id, parsed.data.clientId))
+      .for("update")
+      .limit(1);
+    if (!cur) return null;
+    if (cur.industry !== industry) {
+      await tx.update(clients).set({ industry, updatedAt: new Date() }).where(eq(clients.id, parsed.data.clientId));
+      await tx.insert(auditLogs).values({
+        actorUserId: actor.userId,
+        actor: `user:${actor.sub}`,
+        action: "client.industry",
+        targetType: "client",
+        targetId: parsed.data.clientId,
+        clientId: parsed.data.clientId,
+        ip: meta.ip,
+        requestId: meta.requestId,
+        metadata: { from: cur.industry, to: industry },
+      });
+    }
+    return cur.slug;
+  });
+  if (!slug) redirect("/clients?r=not_found");
+  revalidatePath(`/clients/${slug}`);
+  redirect(`/clients/${slug}?r=industry_saved`);
+}
+
 export async function createEnvironmentAction(formData: FormData): Promise<void> {
   const session = await requirePermission("clients:manage");
   if (!(await assertSameOrigin())) redirect("/clients?r=origin");

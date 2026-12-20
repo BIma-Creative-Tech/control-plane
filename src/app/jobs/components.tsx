@@ -22,7 +22,7 @@ export function StatusBadge({ value }: { value: string }) {
 }
 
 export function ResultBanner({ code, text, jobId }: { code: string; text: string; jobId: string | null }) {
-  const ok = code === "queued" || code === "created";
+  const ok = code === "queued" || code === "created" || code === "industry_saved";
   // Pemberitahuan (berhasil sebagian): pendaftaran tenant lama dengan job di luar allowlist instance.
   const notice = code === "registered_partial" || code === "registered_no_jobs";
   const tone = ok ? "bg-green-50 text-green-800" : notice ? "bg-amber-50 text-amber-800" : "bg-red-50 text-red-700";
