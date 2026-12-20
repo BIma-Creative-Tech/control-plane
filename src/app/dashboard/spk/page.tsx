@@ -6,6 +6,7 @@ import { requirePermission } from "@/lib/authz";
 import { TRACK_LABEL, rupiah, rupiahCompact, stageTone, tanggal, trackTone } from "@/lib/format";
 import { marginTone, persen } from "@/lib/spk-cost-bast";
 import { parseSpkListParams, spkQuery } from "@/lib/spk-params";
+import { termsForClient } from "@/server/business-terms";
 import { accessFor, getSpkDashboard, listAccess } from "@/server/spk-dashboard";
 import { Nav } from "../../nav";
 import {
@@ -15,8 +16,11 @@ import { BastBadge } from "./[soId]/cost-bast";
 import { IssueBadge } from "./[soId]/issues";
 import { Progress, StageBar, ValueBar, stageFill } from "./bars";
 
+/** Jumlah kartu KPI → kelas grid literal (Tailwind memindai kelas utuh). */
+const XL_COLS: Record<number, string> = { 4: "xl:grid-cols-4", 5: "xl:grid-cols-5", 6: "xl:grid-cols-6", 7: "xl:grid-cols-7" };
+
 /**
- * Dashboard SPK per client (ADR 0016). Akses & hak nilai dari grup Odoo (mart_user_access, RLS per sub);
+ * Dashboard pesanan per client (ADR 0016; istilah mengikuti jenis usaha klien, lib/business-terms). Akses & hak nilai dari grup Odoo (mart_user_access, RLS per sub);
  * isolasi client = RLS app.client. Server component: filter = form GET, No SPK = link detail.
  */
 export default async function SpkDashboardPage(props: PageProps<"/dashboard/spk">) {
@@ -32,39 +36,40 @@ export default async function SpkDashboardPage(props: PageProps<"/dashboard/spk"
   }
   const access = await accessFor(sub, p.client);
   if (!access) redirect("/forbidden");
-  const d = await getSpkDashboard(sub, access, p);
+  const [d, terms] = await Promise.all([getSpkDashboard(sub, access, p), termsForClient(access.client)]);
+  const o = terms.order;
   const pages = Math.max(1, Math.ceil(d.total / p.pageSize));
   const maxCustomer = Math.max(1, ...(d.valueByCustomer ?? []).map((c) => c.value));
   const stageHref = (stage: string) => `/dashboard/spk${spkQuery(p, { stage: p.stage === stage ? "" : stage, page: 1 })}`;
-  const cols = access.canSeeValue ? 10 : 8;
+  const cols = (access.canSeeValue ? 10 : 8) - (terms.hasBast ? 0 : 1);
 
   return (
     <>
       <Nav session={session} />
       <main className="mx-auto max-w-[1600px] space-y-5 px-4 py-6 sm:px-6">
-        <PageHeader eyebrow={access.client} title="Dashboard SPK"
-          subtitle={access.canSeeValue ? "Tampilan Owner/Finance — status dan nilai proyek" : "Tampilan status pengerjaan"}
+        <PageHeader eyebrow={access.client} title={`Dashboard ${o}`}
+          subtitle={access.canSeeValue ? `Tampilan Owner/Finance — status dan nilai ${o.toLowerCase()}` : "Tampilan status pengerjaan"}
           refreshedAt={d.refreshedAt} refreshNote="otomatis ±2 menit setelah ada perubahan di Odoo"
-          actions={<DashboardTabs client={access.client} active="spk" />} />
+          actions={<DashboardTabs client={access.client} active="spk" order={o} />} />
 
-        <section className={`grid grid-cols-2 gap-2.5 md:grid-cols-4 ${d.value ? "xl:grid-cols-7" : "xl:grid-cols-6"}`}>
-          <StatCard index={0} label="SPK" value={d.kpi.spk} icon="clipboard-tick" sub={`${d.kpi.locations.toLocaleString("id-ID")} lokasi`} />
+        <section className={`grid grid-cols-2 gap-2.5 md:grid-cols-4 ${XL_COLS[(terms.hasBast ? 6 : 4) + (d.value ? 1 : 0)]}`}>
+          <StatCard index={0} label={o} value={d.kpi.spk} icon="clipboard-tick" sub={`${d.kpi.locations.toLocaleString("id-ID")} lokasi`} />
           <StatCard index={1} label="Penawaran" value={d.kpi.quotations} icon="document-text"
             sub={`${d.kpi.quotationsSent.toLocaleString("id-ID")} terkirim · belum dikonfirmasi`} />
           <StatCard index={2} label="Dalam proses" value={d.kpi.inProgress} icon="status-up" tone="info" sub="desain → instalasi" />
-          <StatCard index={3} label="Menunggu BAST" value={d.kpi.waitingBast} icon="task-square" tone="warn" sub="laporan sudah" />
-          <StatCard index={4} label="Selesai (BAST)" value={d.kpi.done} icon="tick-circle" tone="good" />
-          <StatCard index={5} label="BAST ditandatangani" value={d.kpi.bastSigned} icon="pen-tool" tone={d.kpi.bastWaiting ? "warn" : "good"}
-            sub={`${d.kpi.bastWaiting.toLocaleString("id-ID")} SPK menunggu TTD`} />
+          {terms.hasBast ? <StatCard index={3} label="Menunggu BAST" value={d.kpi.waitingBast} icon="task-square" tone="warn" sub="laporan sudah" /> : null}
+          <StatCard index={4} label={terms.hasBast ? "Selesai (BAST)" : "Selesai"} value={d.kpi.done} icon="tick-circle" tone="good" />
+          {terms.hasBast ? <StatCard index={5} label="BAST ditandatangani" value={d.kpi.bastSigned} icon="pen-tool" tone={d.kpi.bastWaiting ? "warn" : "good"}
+            sub={`${d.kpi.bastWaiting.toLocaleString("id-ID")} ${o} menunggu TTD`} /> : null}
           {d.value ? (
-            <StatCard index={6} label="Nilai SPK" value={rupiahCompact(d.value.total)} title={rupiah(d.value.total)} icon="wallet-money"
+            <StatCard index={6} label={`Nilai ${o}`} value={rupiahCompact(d.value.total)} title={rupiah(d.value.total)} icon="wallet-money"
               sub={`ditagih ${rupiahCompact(d.value.invoiced)} · piutang ${rupiahCompact(d.value.due)}`}
               badge={d.value.isMockup ? <MockupBadge /> : undefined} />
           ) : null}
         </section>
 
         <div className={`grid items-start gap-4 ${d.value && d.valueByCustomer ? "xl:grid-cols-[3fr_2fr]" : ""}`}>
-          <Panel title="Tahap SPK" icon="status-up" className={rise(4)}
+          <Panel title={`Tahap ${o}`} icon="status-up" className={rise(4)}
             aside={<span className="text-xs text-muted-foreground">lokasi paling tertinggal · klik untuk filter</span>}>
             <div className="p-4">
               <StageBar stages={d.stages.map((s) => ({ stage: s.stage, count: s.count, active: p.stage === s.stage, href: stageHref(s.stage) }))} />
@@ -104,11 +109,11 @@ export default async function SpkDashboardPage(props: PageProps<"/dashboard/spk"
             <label className="relative min-w-0 flex-1 basis-64">
               <span className="sr-only">Cari</span>
               <Icon name="search-normal" className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-              <input name="q" defaultValue={p.q} maxLength={60} placeholder="Cari no SPK, no lama, klien, brand, AE" className={`${INPUT} w-full pl-9`} />
+              <input name="q" defaultValue={p.q} maxLength={60} placeholder={`Cari no ${o}, no lama, klien, brand, AE`} className={`${INPUT} w-full pl-9`} />
             </label>
             <label className="sr-only" htmlFor="status">Status</label>
             <select id="status" name="status" defaultValue={p.status} className={INPUT}>
-              <option value="spk">SPK</option>
+              <option value="spk">{o}</option>
               <option value="penawaran">Penawaran (semua)</option>
               <option value="dibuat">Penawaran dibuat</option>
               <option value="terkirim">Penawaran terkirim</option>
@@ -137,12 +142,12 @@ export default async function SpkDashboardPage(props: PageProps<"/dashboard/spk"
             <table className="w-full text-left text-sm">
               <thead className="bg-muted/50">
                 <tr>
-                  <th className={TH}>No SPK</th>
+                  <th className={TH}>No {o}</th>
                   <th className={TH}>Klien / Brand</th>
                   <th className={`hidden lg:table-cell ${TH}`}>AE</th>
                   <th className={`text-center ${TH}`}>Lokasi</th>
                   <th className={TH}>Tahap</th>
-                  <th className={`hidden md:table-cell ${TH}`}>BAST</th>
+                  {terms.hasBast ? <th className={`hidden md:table-cell ${TH}`}>BAST</th> : null}
                   <th className={TH}>Status terakhir</th>
                   <th className={`hidden text-right xl:table-cell ${TH}`}>Jam kru</th>
                   {access.canSeeValue ? <th className={`text-right ${TH}`}>Nilai / Piutang</th> : null}
@@ -168,9 +173,11 @@ export default async function SpkDashboardPage(props: PageProps<"/dashboard/spk"
                     <td className={`hidden lg:table-cell ${TD}`}>{r.ae ?? "-"}</td>
                     <td className={`text-center tabular-nums ${TD}`}>{r.locations}</td>
                     <td className={TD}><Badge tone={stageTone(r.stage)}>{r.stage}</Badge><Progress value={r.progress} /></td>
-                    <td className={`hidden md:table-cell ${TD}`}>
-                      {r.bast.count > 0 ? <BastBadge bast={r.bast} /> : <span className="text-xs text-muted-foreground">{r.status === "spk" ? "belum ada" : "-"}</span>}
-                    </td>
+                    {terms.hasBast ? (
+                      <td className={`hidden md:table-cell ${TD}`}>
+                        {r.bast.count > 0 ? <BastBadge bast={r.bast} /> : <span className="text-xs text-muted-foreground">{r.status === "spk" ? "belum ada" : "-"}</span>}
+                      </td>
+                    ) : null}
                     <td className={TD}>
                       <div className="max-w-xs">{r.lastStatus ?? "-"}</div>
                       <div className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground"><Icon name="clock" className="size-3.5" />{tanggal(r.lastStatusAt)}</div>
@@ -194,7 +201,7 @@ export default async function SpkDashboardPage(props: PageProps<"/dashboard/spk"
                     ) : null}
                   </tr>
                 ))}
-                {d.rows.length === 0 ? <EmptyRow cols={cols}>Tidak ada SPK untuk filter ini</EmptyRow> : null}
+                {d.rows.length === 0 ? <EmptyRow cols={cols}>Tidak ada {o} untuk filter ini</EmptyRow> : null}
               </tbody>
             </table>
           </div>

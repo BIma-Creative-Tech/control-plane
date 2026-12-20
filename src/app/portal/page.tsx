@@ -49,7 +49,7 @@ export default async function PortalPage() {
         </div>
         <p className="text-sm">
           <Link href="/dashboard" className="inline-flex items-center gap-1 rounded border px-3 py-1 font-medium hover:bg-slate-100">
-            Buka Dashboard (SPK &amp; Quotation) →
+            Buka Dashboard Penawaran &amp; Penjualan →
           </Link>
         </p>
         {t.status === "suspended" ? (

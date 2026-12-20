@@ -57,11 +57,11 @@ export function PageHeader(props: {
   );
 }
 
-/** Pindah Quotation Tracker ↔ Dashboard SPK (segmented control). */
-export function DashboardTabs({ client, active }: { client: string; active: "quotation" | "spk" }) {
+/** Pindah Quotation Tracker ↔ dashboard pesanan (segmented control); `order` = istilah klien (lib/business-terms). */
+export function DashboardTabs({ client, active, order }: { client: string; active: "quotation" | "spk"; order: string }) {
   const tabs = [
     { key: "quotation", label: "Quotation Tracker", icon: "presention-chart", href: `/dashboard/quotation?client=${client}` },
-    { key: "spk", label: "Dashboard SPK", icon: "clipboard-tick", href: `/dashboard/spk?client=${client}` },
+    { key: "spk", label: `Dashboard ${order}`, icon: "clipboard-tick", href: `/dashboard/spk?client=${client}` },
   ] as const;
   return (
     <nav aria-label="Jenis dashboard" className="inline-flex rounded-xl border bg-card p-1 text-sm">

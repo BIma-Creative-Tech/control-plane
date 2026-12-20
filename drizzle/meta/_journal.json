@@ -92,6 +92,13 @@
       "when": 1793727629547,
       "tag": "0012_billing_exempt",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797732566203,
+      "tag": "0013_clients_industry",
+      "breakpoints": true
     }
   ]
 }

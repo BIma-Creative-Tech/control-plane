@@ -6,6 +6,7 @@ import { requirePermission } from "@/lib/authz";
 import { PAYMENT_STATE_LABEL, SCM_KIND_LABEL, SCM_STATE_LABEL, rupiah, scmTone, tanggal } from "@/lib/format";
 import { docHref, groupProcurement, isDocKind, type DocKind, type ScmDoc } from "@/lib/scm";
 import { parseSpkListParams } from "@/lib/spk-params";
+import { termsForClient } from "@/server/business-terms";
 import { accessFor, getScmDocument, type ScmLine } from "@/server/spk-dashboard";
 import { Nav } from "../../../../../../nav";
 import { Badge, EmptyRow, LINK, Muted, Panel, ROW, TD, TH, rise, toneClass } from "../../../../../ui";
@@ -35,7 +36,7 @@ export default async function ScmDocumentPage(props: PageProps<"/dashboard/spk/[
   if (!p.client) redirect("/dashboard");
   const access = await accessFor(sub, p.client);
   if (!access) redirect("/forbidden");
-  const d = await getScmDocument(sub, access, soId, kind, docId);
+  const [d, terms] = await Promise.all([getScmDocument(sub, access, soId, kind, docId), termsForClient(access.client)]);
   if (!d) notFound();
   const withValue = access.canSeeValue;
   const href = (k: DocKind, id: number) => docHref(access.client, soId, k, id);
@@ -61,7 +62,7 @@ export default async function ScmDocumentPage(props: PageProps<"/dashboard/spk/[
       <main className="mx-auto max-w-[1600px] space-y-5 px-4 py-6 sm:px-6">
         <nav aria-label="Kembali" className="-ml-2 flex flex-wrap gap-1 text-sm">
           <Link href={`/dashboard/spk/${soId}?client=${access.client}`} className={back}><Icon name="arrow-left-02" className="size-4" />{d.spkNo}</Link>
-          <Link href={`/dashboard/spk?client=${access.client}`} className={back}><Icon name="clipboard-tick" className="size-4" />Dashboard SPK</Link>
+          <Link href={`/dashboard/spk?client=${access.client}`} className={back}><Icon name="clipboard-tick" className="size-4" />Dashboard {terms.order}</Link>
         </nav>
 
         <section className={`rounded-2xl border bg-card p-5 sm:p-6 ${rise()}`}>

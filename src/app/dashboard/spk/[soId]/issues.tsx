@@ -1,6 +1,7 @@
 import {
   ISSUE_STATE_LABEL, MODEL_LABEL, issueTone, odooRecordPath, ruleLabel, sortIssues, type DocTraceIssue,
 } from "@/lib/doc-trace";
+import { ruleLabelFor, type BusinessTerms } from "@/lib/business-terms";
 import { tanggalJam } from "@/lib/format";
 import { Badge, LINK, Muted, Panel, ROW, TD, TH, rise, toneClass } from "../../ui";
 
@@ -9,8 +10,9 @@ import { Badge, LINK, Muted, Panel, ROW, TD, TH, rise, toneClass } from "../../u
  * janggal (mis. tagihan Rp 0 ganda, PO tanpa SPK). Terbuka = perlu tindakan di Odoo; diperbaiki otomatis = info 30 hari.
  * Panel tidak tampil bila tidak ada isu.
  */
-export function IssuesPanel(props: { issues: DocTraceIssue[]; odooUrl: string | null }) {
+export function IssuesPanel(props: { issues: DocTraceIssue[]; odooUrl: string | null; terms: BusinessTerms }) {
   if (props.issues.length === 0) return null;
+  const label = (i: DocTraceIssue) => ruleLabelFor(i.ruleCode, props.terms) ?? ruleLabel(i);
   const issues = sortIssues(props.issues);
   const open = issues.filter((i) => i.state === "open").length;
   return (
@@ -24,12 +26,12 @@ export function IssuesPanel(props: { issues: DocTraceIssue[]; odooUrl: string | 
           <tbody>
             {issues.map((i) => {
               const path = odooRecordPath(i.resModel, i.resId);
-              const docLabel = `${MODEL_LABEL[i.resModel] ?? i.resModel} ${i.docNo ?? `#${i.resId}`}`;
+              const docLabel = `${i.resModel === "sale.order" ? props.terms.order : (MODEL_LABEL[i.resModel] ?? i.resModel)} ${i.docNo ?? `#${i.resId}`}`;
               return (
                 <tr key={i.issueId} className={ROW}>
                   <td className={`max-w-md ${TD}`}>
-                    <div className="font-semibold">{ruleLabel(i)}</div>
-                    {i.message && i.message !== ruleLabel(i) ? <div className="mt-0.5 text-xs text-muted-foreground">{i.message}</div> : null}
+                    <div className="font-semibold">{label(i)}</div>
+                    {i.message && i.message !== label(i) && i.message !== ruleLabel(i) ? <div className="mt-0.5 text-xs text-muted-foreground">{i.message}</div> : null}
                   </td>
                   <td className={TD}>
                     {props.odooUrl && path
