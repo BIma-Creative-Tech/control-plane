@@ -41,7 +41,11 @@ export default async function DashboardPage() {
           </p>
         ) : null}
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {access.flatMap((a, i) => [
+          {access.flatMap((a, i) => tOf(a.client).sales ? [
+            <Card key={`${a.client}-penjualan`} index={i * 2} client={a.client} icon="chart-2"
+              href={`/dashboard/penjualan?client=${a.client}`} title="Dashboard Penjualan"
+              body={`${a.canSeeValue ? "Omzet, transaksi, produk terlaris" : "Transaksi & produk terlaris"}${tOf(a.client).sales === "fnb" ? ", jam ramai" : ", stok"} · ${a.name}`} />,
+          ] : [
             <Card key={`${a.client}-quotation`} index={i * 2} client={a.client} icon="presention-chart"
               href={`/dashboard/quotation?client=${a.client}`} title="Quotation Tracker"
               body={`Lead → ${flowText(tOf(a.client))} · ${a.name}`} />,
