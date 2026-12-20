@@ -1,17 +1,17 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { Icon } from "@/components/icon";
 import { datamartEnabled } from "@/db/datamart";
 import { requirePermission } from "@/lib/authz";
 import { rupiah, rupiahCompact } from "@/lib/format";
 import { odooUrlFor } from "@/lib/odoo-links";
 import { SALES_PERIODS, changeText, parseSalesParams, pctChange, salesQuery } from "@/lib/sales";
 import { odooUrlFromCp, termsForClient } from "@/server/business-terms";
-import { getSalesDashboard, type Ranked } from "@/server/sales-dashboard";
+import { getSalesDashboard } from "@/server/sales-dashboard";
 import { accessFor, listAccess } from "@/server/spk-dashboard";
 import { Nav } from "../../nav";
-import { Badge, ButtonLink, EmptyRow, INPUT, PageHeader, Panel, ROW, StatCard, TD, TH, rise, toneClass } from "../ui";
-import { ColumnChart, RankBar, moneyOrDash } from "./charts";
+import { ButtonLink, INPUT, PageHeader, Panel, StatCard, rise } from "../ui";
+import { ColumnChart } from "./charts";
+import { HoursPanel, RankPanel, StockPanel } from "./panels";
 
 /**
  * Dashboard Penjualan (owner 2026-12-20) untuk klien fnb/retail: omzet & transaksi per hari, jam ramai, produk &
@@ -22,7 +22,6 @@ const HARI = new Intl.DateTimeFormat("id-ID", { day: "2-digit", month: "short", 
 const HARI_PANJANG = new Intl.DateTimeFormat("id-ID", { weekday: "short", day: "2-digit", month: "short", timeZone: "UTC" });
 const dayLabel = (d: string) => HARI.format(new Date(`${d}T00:00:00Z`));
 const dayLong = (d: string) => HARI_PANJANG.format(new Date(`${d}T00:00:00Z`));
-const STOCK_TONE = { habis: toneClass("danger"), menipis: toneClass("warn"), aman: toneClass("good") } as Record<string, string>;
 
 export default async function SalesDashboardPage(props: PageProps<"/dashboard/penjualan">) {
   const session = await requirePermission("dashboard:view");
@@ -44,7 +43,7 @@ export default async function SalesDashboardPage(props: PageProps<"/dashboard/pe
   const v = access.canSeeValue;
   const k = d.kpi;
   const avg = v && k.orders ? Math.round((k.revenue ?? 0) / k.orders) : null;
-  const focus = terms.sales === "fnb" ? "fnb" : "retail";
+  const focus = terms.board === "fnb" ? "fnb" : "retail";
   const href = (over: Parameters<typeof salesQuery>[1]) => `/dashboard/penjualan${salesQuery(p, over)}`;
   const peak = [...d.hours].sort((a, b) => b.orders - a.orders)[0];
   const empty = k.orders === 0 && d.days.every((x) => x.orders === 0);
@@ -125,92 +124,5 @@ export default async function SalesDashboardPage(props: PageProps<"/dashboard/pe
         </div>
       </main>
     </>
-  );
-}
-
-/** Peringkat = tabel (nilai tetap terbaca tanpa grafik) + bar horizontal relatif ke baris teratas. */
-function RankPanel(props: { title: string; icon: Parameters<typeof Panel>[0]["icon"]; rows: Ranked[]; v: boolean; index: number; withSub?: boolean; ordersLabel?: string }) {
-  const metric = (r: Ranked) => (props.v ? (r.revenue ?? 0) : props.ordersLabel ? (r.orders ?? 0) : r.qty);
-  const max = Math.max(0, ...props.rows.map(metric));
-  return (
-    <Panel title={props.title} icon={props.icon} count={props.rows.length} className={rise(props.index)}>
-      <div className="overflow-x-auto">
-        <table className="w-full text-left text-sm">
-          <thead className="bg-muted/50">
-            <tr>
-              <th className={TH}>{props.title}</th>
-              <th className={`text-right ${TH}`}>{props.ordersLabel ? "Transaksi" : "Qty"}</th>
-              {props.v ? <th className={`text-right ${TH}`}>Nilai</th> : null}
-              <th className={`w-1/3 ${TH}`}><span className="sr-only">Proporsi</span></th>
-            </tr>
-          </thead>
-          <tbody>
-            {props.rows.map((r) => (
-              <tr key={`${r.name}-${r.sub ?? ""}`} className={ROW}>
-                <td className={TD}><div className="font-medium">{r.name}</div>{props.withSub && r.sub ? <div className="text-xs text-muted-foreground">{r.sub}</div> : null}</td>
-                <td className={`text-right tabular-nums ${TD}`}>{(props.ordersLabel ? (r.orders ?? 0) : r.qty).toLocaleString("id-ID")}</td>
-                {props.v ? <td className={`text-right font-semibold tabular-nums ${TD}`}>{moneyOrDash(r.revenue)}</td> : null}
-                <td className={`align-middle ${TD}`}><RankBar value={metric(r)} max={max} label={`${r.name}: ${metric(r).toLocaleString("id-ID")}`} /></td>
-              </tr>
-            ))}
-            {props.rows.length === 0 ? <EmptyRow cols={props.v ? 4 : 3}>Belum ada data</EmptyRow> : null}
-          </tbody>
-        </table>
-      </div>
-    </Panel>
-  );
-}
-
-function HoursPanel({ hours, v }: { hours: { hour: number; orders: number; revenue: number | null }[]; v: boolean }) {
-  const by = new Map(hours.map((h) => [h.hour, h]));
-  const lo = Math.min(7, ...hours.map((h) => h.hour));
-  const hi = Math.max(21, ...hours.map((h) => h.hour));
-  const cols = [];
-  for (let h = lo; h <= hi; h++) {
-    const x = by.get(h);
-    cols.push({
-      key: String(h), label: `${String(h).padStart(2, "0")}`, value: x?.orders ?? 0,
-      tip: `${String(h).padStart(2, "0")}.00–${String(h).padStart(2, "0")}.59: ${(x?.orders ?? 0).toLocaleString("id-ID")} transaksi${v && x ? ` · ${rupiah(x.revenue ?? 0)}` : ""}`,
-    });
-  }
-  return (
-    <Panel title="Jam ramai" icon="clock" className={rise(4)}
-      aside={<span className="text-xs text-muted-foreground">jumlah transaksi per jam (WIB) selama periode</span>}>
-      <div className="p-4">
-        {hours.length ? <ColumnChart money={false} ariaLabel="Transaksi per jam" columns={cols} tickEvery={2} />
-          : <p className="text-sm text-muted-foreground">Belum ada transaksi.</p>}
-      </div>
-    </Panel>
-  );
-}
-
-function StockPanel({ stock }: { stock: { habis: number; menipis: number; aman: number; rows: { product: string; category: string; qty: number; min: number | null; status: string }[] } | null }) {
-  return (
-    <Panel title="Stok perlu diisi" icon="box" count={stock ? stock.habis + stock.menipis : 0} className={rise(4)}
-      aside={stock ? <span className="text-xs text-muted-foreground">{stock.habis} habis · {stock.menipis} menipis · {stock.aman} aman</span> : null}>
-      <div className="overflow-x-auto">
-        <table className="w-full text-left text-sm">
-          <thead className="bg-muted/50">
-            <tr><th className={TH}>Produk</th><th className={`text-right ${TH}`}>Stok</th><th className={`text-right ${TH}`}>Minimum</th><th className={TH}>Status</th></tr>
-          </thead>
-          <tbody>
-            {(stock?.rows ?? []).map((r) => (
-              <tr key={r.product} className={ROW}>
-                <td className={TD}><div className="font-medium">{r.product}</div><div className="text-xs text-muted-foreground">{r.category}</div></td>
-                <td className={`text-right tabular-nums ${TD}`}>{r.qty.toLocaleString("id-ID")}</td>
-                <td className={`text-right tabular-nums text-muted-foreground ${TD}`}>{r.min === null ? "—" : r.min.toLocaleString("id-ID")}</td>
-                <td className={TD}>
-                  <Badge tone={STOCK_TONE[r.status] ?? ""}>
-                    <Icon name={r.status === "habis" ? "danger" : "warning-2"} className="mr-1 size-3.5" />{r.status === "habis" ? "Habis" : "Menipis"}
-                  </Badge>
-                </td>
-              </tr>
-            ))}
-            {!stock ? <EmptyRow cols={4}>Belum ada produk berstok (aktifkan Inventory dan tandai produk &quot;dilacak stoknya&quot;).</EmptyRow>
-              : stock.rows.length === 0 ? <EmptyRow cols={4}>Semua stok aman.</EmptyRow> : null}
-          </tbody>
-        </table>
-      </div>
-    </Panel>
   );
 }

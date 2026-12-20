@@ -37,14 +37,26 @@ export default async function DashboardPage() {
         ) : null}
         {!failed && access.length === 0 ? (
           <p className="rounded-xl border border-dashed bg-card p-6 text-sm text-muted-foreground">
-            Belum ada data. Dashboard penjualan tampil untuk akun yang terhubung ke Odoo perusahaan Anda (login SSO).
+            Belum ada data. Dashboard tampil untuk akun yang terhubung ke Odoo perusahaan Anda (login SSO).
           </p>
         ) : null}
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {access.flatMap((a, i) => tOf(a.client).sales ? [
+          {access.flatMap((a, i) => {
+            const t = tOf(a.client);
+            if (t.board === "jasa") return [
+              <Card key={`${a.client}-jasa`} index={i * 2} client={a.client} icon="task-square"
+                href={`/dashboard/jasa?client=${a.client}`} title="Dashboard Jasa"
+                body={`Pipeline, Order Jasa, task & jam kerja, tiket, piutang · ${a.name}`} />,
+            ];
+            if (t.board === "bengkel") return [
+              <Card key={`${a.client}-bengkel`} index={i * 2} client={a.client} icon="setting-4"
+                href={`/dashboard/bengkel?client=${a.client}`} title="Dashboard Bengkel"
+                body={`Order Servis, suku cadang, kasir, stok, piutang · ${a.name}`} />,
+            ];
+            return t.board ? [
             <Card key={`${a.client}-penjualan`} index={i * 2} client={a.client} icon="chart-2"
               href={`/dashboard/penjualan?client=${a.client}`} title="Dashboard Penjualan"
-              body={`${a.canSeeValue ? "Omzet, transaksi, produk terlaris" : "Transaksi & produk terlaris"}${tOf(a.client).sales === "fnb" ? ", jam ramai" : ", stok"} · ${a.name}`} />,
+              body={`${a.canSeeValue ? "Omzet, transaksi, produk terlaris" : "Transaksi & produk terlaris"}${t.board === "fnb" ? ", jam ramai" : ", stok"} · ${a.name}`} />,
           ] : [
             <Card key={`${a.client}-quotation`} index={i * 2} client={a.client} icon="presention-chart"
               href={`/dashboard/quotation?client=${a.client}`} title="Quotation Tracker"
@@ -52,7 +64,8 @@ export default async function DashboardPage() {
             <Card key={`${a.client}-spk`} index={i * 2 + 1} client={a.client} icon="clipboard-tick"
               href={`/dashboard/spk?client=${a.client}`} title={`Dashboard ${tOf(a.client).order}`}
               body={`${a.canSeeValue ? `Status & nilai ${tOf(a.client).order.toLowerCase()}` : "Status pengerjaan"} · ${a.name}`} />,
-          ])}
+            ];
+          })}
         </div>
       </main>
     </>
