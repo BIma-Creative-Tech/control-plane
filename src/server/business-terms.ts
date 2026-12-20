@@ -1,7 +1,7 @@
 import "server-only";
-import { inArray } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { getDb } from "@/db";
-import { clients } from "@/db/schema";
+import { clients, environments } from "@/db/schema";
 import { businessTerms, type BusinessTerms } from "@/lib/business-terms";
 import { logger } from "@/lib/logger";
 
@@ -26,4 +26,20 @@ export async function termsForClients(slugs: readonly string[]): Promise<Map<str
 
 export async function termsForClient(slug: string): Promise<BusinessTerms> {
   return (await termsForClients([slug])).get(slug) ?? businessTerms(null);
+}
+
+/** URL Odoo tenant dari environment control-plane (prod > demo > staging); null bila tidak ada. Cadangan odooUrlFor. */
+export async function odooUrlFromCp(slug: string): Promise<string | null> {
+  try {
+    const rows = await getDb()
+      .select({ kind: environments.kind, url: environments.url })
+      .from(environments)
+      .innerJoin(clients, eq(clients.id, environments.clientId))
+      .where(eq(clients.slug, slug));
+    const order = ["prod", "demo", "staging"];
+    const best = rows.filter((r) => r.url).sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind))[0];
+    return best?.url ?? null;
+  } catch {
+    return null;
+  }
 }

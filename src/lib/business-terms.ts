@@ -22,18 +22,20 @@ export type BusinessTerms = {
   work: string;
   /** Serah terima (BAST) & biaya produksi/margin relevan (proyek/event, manufaktur). */
   hasBast: boolean;
+  /** Dashboard Penjualan (POS/toko, owner 2026-12-20): fnb menonjolkan jam ramai, retail stok; false = tidak ada. */
+  sales: false | "fnb" | "retail";
 };
 
 const TERMS: Record<BusinessType, BusinessTerms> = {
-  fnb: { order: "Pesanan", work: "Dikirim/Selesai", hasBast: false },
-  retail: { order: "Pesanan", work: "Dikirim/Selesai", hasBast: false },
-  kecantikan: { order: "Pesanan", work: "Dikirim/Selesai", hasBast: false },
-  lainnya: { order: "Pesanan", work: "Dikirim/Selesai", hasBast: false },
-  distribusi: { order: "Sales Order", work: "Dikirim", hasBast: false },
-  jasa: { order: "Order Jasa", work: "Dikerjakan", hasBast: false },
-  bengkel: { order: "Order Servis", work: "Dikerjakan", hasBast: false },
-  manufaktur: { order: "Order Produksi", work: "Produksi", hasBast: false },
-  proyek: { order: "Order Kerja", work: "Produksi", hasBast: true },
+  fnb: { order: "Pesanan", work: "Dikirim/Selesai", hasBast: false, sales: "fnb" },
+  retail: { order: "Pesanan", work: "Dikirim/Selesai", hasBast: false, sales: "retail" },
+  kecantikan: { order: "Pesanan", work: "Dikirim/Selesai", hasBast: false, sales: false },
+  lainnya: { order: "Pesanan", work: "Dikirim/Selesai", hasBast: false, sales: false },
+  distribusi: { order: "Sales Order", work: "Dikirim", hasBast: false, sales: false },
+  jasa: { order: "Order Jasa", work: "Dikerjakan", hasBast: false, sales: false },
+  bengkel: { order: "Order Servis", work: "Dikerjakan", hasBast: false, sales: false },
+  manufaktur: { order: "Order Produksi", work: "Produksi", hasBast: false, sales: false },
+  proyek: { order: "Order Kerja", work: "Produksi", hasBast: true, sales: false },
 };
 
 export function isBusinessType(v: unknown): v is BusinessType {
