@@ -28,8 +28,10 @@ ENV NODE_ENV=production \
     PORT=3000 \
     MIGRATIONS_DIR=/app/drizzle
 
+# Paket OS base diperbarui saat build (2026-12-20: busybox CVE-2026-124747 fixed r12 > base r9); digest base tetap.
 # User non-root khusus (uid/gid 1001), npm/corepack dihapus dari image runtime (tidak dipakai).
-RUN addgroup -S -g 1001 nextjs \
+RUN apk upgrade --no-cache \
+ && addgroup -S -g 1001 nextjs \
  && adduser -S -D -H -u 1001 -G nextjs -s /sbin/nologin nextjs \
  && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
            /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
