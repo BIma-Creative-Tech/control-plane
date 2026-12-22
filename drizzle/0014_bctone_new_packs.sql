@@ -1,0 +1,5 @@
+ALTER TABLE "bctone_registrations" DROP CONSTRAINT "bctone_reg_industry";--> statement-breakpoint
+ALTER TABLE "clients" DROP CONSTRAINT "clients_industry";--> statement-breakpoint
+ALTER TABLE "bctone_registrations" ADD COLUMN "non_pkp" boolean;--> statement-breakpoint
+ALTER TABLE "bctone_registrations" ADD CONSTRAINT "bctone_reg_industry" CHECK ("bctone_registrations"."industry" IS NULL OR "bctone_registrations"."industry" IN ('fnb','retail','jasa','bengkel','distribusi','manufaktur','kecantikan','lainnya','hotel','rental','perkebunan','laundry','logistik'));--> statement-breakpoint
+ALTER TABLE "clients" ADD CONSTRAINT "clients_industry" CHECK ("clients"."industry" IS NULL OR "clients"."industry" IN ('fnb','retail','jasa','bengkel','distribusi','manufaktur','kecantikan','lainnya','hotel','rental','perkebunan','laundry','logistik','proyek'));

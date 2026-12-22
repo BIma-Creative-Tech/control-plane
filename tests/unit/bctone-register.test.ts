@@ -4,6 +4,7 @@ import {
   INDUSTRIES,
   INDUSTRY_LABEL,
   MODULES,
+  addonsFor,
   businessSchema,
   emailDigest,
   generateOtp,
@@ -57,8 +58,11 @@ describe("form", () => {
   });
   it("bisnis: outlet 1..500", () => {
     expect(businessSchema.safeParse({ industry: "fnb", outlets: "0" }).success).toBe(false);
-    expect(businessSchema.parse({ industry: "retail", outlets: "3" }).outlets).toBe(3);
-    expect(businessSchema.safeParse({ industry: "logistik", outlets: "1" }).success).toBe(false);
+    expect(businessSchema.parse({ industry: "retail", outlets: "3", pkp: "pkp" })).toEqual({ industry: "retail", outlets: 3, pkp: false });
+    expect(businessSchema.parse({ industry: "logistik", outlets: "1", pkp: "non_pkp" }).pkp).toBe(true);
+    expect(businessSchema.safeParse({ industry: "retail", outlets: "1" }).success).toBe(false); // status pajak wajib
+    expect(businessSchema.safeParse({ industry: "retail", outlets: "1", pkp: "ya" }).success).toBe(false);
+    expect(businessSchema.safeParse({ industry: "tambang", outlets: "1", pkp: "pkp" }).success).toBe(false);
   });
   it("modul: hanya kode katalog & sesuai industri, urutan katalog, minimal satu", () => {
     expect(parseModules({ m_inventory: "on", m_pos: "on", extra_needs: "  " }, "fnb")).toEqual({ ok: true, modules: ["pos", "inventory"], extra: null });
@@ -73,7 +77,7 @@ describe("form", () => {
     for (const i of INDUSTRIES) {
       expect(INDUSTRY_LABEL[i]).toBeTruthy();
       expect(MODULES.some((m) => m.tier === "free" && m.industries.includes(i))).toBe(true);
-      expect(businessSchema.parse({ industry: i, outlets: "1" }).industry).toBe(i);
+      expect(businessSchema.parse({ industry: i, outlets: "1", pkp: "pkp" }).industry).toBe(i);
     }
     expect(parseModules({ m_project: "on", m_timesheet: "on", m_invoicing: "on" }, "jasa")).toEqual({
       ok: true,
@@ -106,5 +110,17 @@ describe("cookie & OTP", () => {
   it("emailDigest tidak membocorkan email", () => {
     expect(emailDigest("A@B.co")).toBe(emailDigest("a@b.co"));
     expect(emailDigest("a@b.co")).toMatch(/^[0-9a-f]{16}$/);
+  });
+
+  it("pack vertikal baru + add-on Penggajian (owner 2026-12-22)", () => {
+    expect(INDUSTRIES.slice(8)).toEqual(["hotel", "rental", "perkebunan", "laundry", "logistik"]);
+    expect(parseModules({ m_rental: "on", m_invoicing: "on" }, "rental")).toEqual({ ok: true, modules: ["invoicing", "rental"], extra: null });
+    expect(parseModules({ m_hotel: "on" }, "fnb")).toEqual({ ok: false }); // modul hotel hanya pack hotel
+    expect(parseModules({ m_barcode: "on" }, "logistik")).toEqual({ ok: true, modules: ["barcode"], extra: null });
+    expect(minimumTier(["invoicing", "payroll"], 1)).toBe("bisnis");
+    for (const i of INDUSTRIES) expect(parseModules({ m_payroll: "on" }, i)).toEqual({ ok: true, modules: ["payroll"], extra: null });
+    expect(addonsFor(["invoicing", "payroll"])).toEqual(["payroll"]);
+    expect(addonsFor(["invoicing"])).toEqual([]);
+    expect(addonsFor(null)).toEqual([]);
   });
 });

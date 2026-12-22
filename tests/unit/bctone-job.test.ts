@@ -40,6 +40,17 @@ describe("bctone_tenant_config", () => {
     expect(req({ plan: "bctone-free", enabled: true, pack: "jasa" }).ok).toBe(true);
     expect(req({ plan: "bctone-free", enabled: false }).ok).toBe(true);
   });
+  it("dispatcher 1.6.0: pack baru, addons payroll, non_pkp", () => {
+    for (const pack of ["hotel", "rental", "perkebunan", "laundry", "logistik"]) expect(req({ plan: "bctone-free", enabled: true, pack }).ok).toBe(true);
+    expect(req({ plan: "bctone-bisnis", enabled: true, pack: "perkebunan", addons: ["payroll"], non_pkp: true }).ok).toBe(true);
+    expect(req({ plan: "bctone-bisnis", enabled: true, addons: [], non_pkp: false }).ok).toBe(true);
+    expect(req({ plan: "bctone-bisnis", enabled: true, addons: ["payroll", "payroll"] }).ok).toBe(false);
+    expect(req({ plan: "bctone-bisnis", enabled: true, addons: ["gaji"] }).ok).toBe(false);
+    expect(req({ plan: "bctone-bisnis", enabled: true, addons: "payroll" }).ok).toBe(false);
+    expect(req({ plan: "bctone-bisnis", enabled: true, non_pkp: "true" }).ok).toBe(false);
+    expect(req({ plan: "bctone-bisnis", enabled: false, addons: ["payroll"] }).ok).toBe(false);
+    expect(req({ plan: "bctone-bisnis", enabled: false, non_pkp: true }).ok).toBe(false);
+  });
 });
 
 describe("onboarding BCTOne", () => {
@@ -58,5 +69,13 @@ describe("onboarding BCTOne", () => {
     const types = steps.map((s) => s.type);
     expect(types.indexOf("bctone_tenant_config")).toBe(types.indexOf("odoo_db_provision") + 1);
     expect(steps.find((s) => s.type === "bctone_tenant_config")!.args).toEqual({ plan: "bctone-free", enabled: true, limits: { users: 1 }, pack: "retail" });
+  });
+  it("add-on + non-PKP diteruskan ke args; kosong = tidak ada kunci", () => {
+    const cfg = (bctone: Parameters<typeof buildOnboardingSteps>[0]["bctone"]) =>
+      buildOnboardingSteps({ ...base, bctone }).find((s) => s.type === "bctone_tenant_config")!.args;
+    expect(cfg({ plan: "bctone-bisnis", limits: {}, pack: "hotel", addons: ["payroll"], nonPkp: true })).toEqual({
+      plan: "bctone-bisnis", enabled: true, limits: {}, pack: "hotel", addons: ["payroll"], non_pkp: true,
+    });
+    expect(cfg({ plan: "bctone-bisnis", limits: {}, pack: null, addons: [], nonPkp: false })).toEqual({ plan: "bctone-bisnis", enabled: true, limits: {} });
   });
 });

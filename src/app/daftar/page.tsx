@@ -216,6 +216,17 @@ export default async function DaftarPage(props: { searchParams: Promise<Record<s
             Jumlah outlet / lokasi usaha
             <input name="outlets" type="number" min={1} max={500} required defaultValue={reg.outlets ?? 1} className={`${input} max-w-32`} />
           </label>
+          <fieldset className="space-y-1 text-sm">
+            <legend className="font-medium">Status pajak</legend>
+            <label className="flex gap-2">
+              <input type="radio" name="pkp" value="pkp" required defaultChecked={reg.nonPkp === false} />
+              PKP — faktur memungut PPN
+            </label>
+            <label className="flex gap-2">
+              <input type="radio" name="pkp" value="non_pkp" required defaultChecked={reg.nonPkp === true} />
+              Non-PKP — tanpa PPN (UMKM belum dikukuhkan PKP)
+            </label>
+          </fieldset>
           <SubmitButton className={btn}>Lanjut</SubmitButton>
         </form>
       ) : null}
@@ -334,6 +345,8 @@ async function SummaryStep(reg: Registration, suffix: string) {
         <dd>
           {INDUSTRY_LABEL[reg.industry as Industry]}, {reg.outlets} outlet
         </dd>
+        <dt className="text-slate-500">Status pajak</dt>
+        <dd>{reg.nonPkp ? "Non-PKP (tanpa PPN)" : reg.nonPkp === false ? "PKP" : "—"}</dd>
         <dt className="text-slate-500">Modul</dt>
         <dd>{reg.modules!.map(moduleName).join(", ")}</dd>
         {reg.extraNeeds ? (

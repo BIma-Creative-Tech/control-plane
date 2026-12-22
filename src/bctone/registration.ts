@@ -16,6 +16,7 @@ import {
   START_GLOBAL_HOUR,
   START_PER_IP_HOUR,
   TIER_PLAN,
+  addonsFor,
   emailDigest,
   minimumTier,
   needsReview,
@@ -129,7 +130,7 @@ export async function verifyOtp(db: Db, id: string, code: string, meta: RequestM
 export async function saveStep(
   db: Db,
   id: string,
-  patch: Partial<{ industry: Industry; outlets: number; modules: string[] | null; extraNeeds: string | null; tier: BctoneTier | null; aiConsent: AiConsent }>,
+  patch: Partial<{ industry: Industry; outlets: number; nonPkp: boolean; modules: string[] | null; extraNeeds: string | null; tier: BctoneTier | null; aiConsent: AiConsent }>,
   now = new Date(),
 ): Promise<boolean> {
   const r = await db
@@ -221,6 +222,8 @@ export async function provisionRegistration(
       envs: [{ kind: env, host }],
       planId: plan.id,
       pack: (BCTONE_PACK_ARGS as readonly string[]).includes(r.industry ?? "") ? (r.industry as BctonePack) : null,
+      addons: addonsFor(r.modules),
+      nonPkp: r.nonPkp === true,
       billingExempt: r.billingExempt,
     },
   });

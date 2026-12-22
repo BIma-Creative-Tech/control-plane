@@ -9,7 +9,8 @@ describe("sales dashboard", () => {
     expect(businessTerms("fnb").board).toBe("fnb");
     expect(businessTerms(null).board).toBe(false);
     expect(BUSINESS_TYPES.map((b) => boardPath(businessTerms(b)))).toEqual([
-      "/dashboard/penjualan", "/dashboard/penjualan", "/dashboard/jasa", "/dashboard/bengkel", null, null, null, null, null]);
+      "/dashboard/penjualan", "/dashboard/penjualan", "/dashboard/jasa", "/dashboard/bengkel", null, null, null, null,
+      null, null, null, null, null, null]);
   });
 
   it("parameter: periode 7/30/90 (default 30), slug ber-tanda hubung, outlet aman", () => {

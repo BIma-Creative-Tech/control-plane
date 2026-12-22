@@ -5,7 +5,7 @@
  */
 import { createHash, createHmac, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
-import { BCTONE_PACK_ARGS, EMAIL_MAX, EMAIL_REGEX, PLATFORM_SLUG, asciiName } from "./job-contract";
+import { BCTONE_ADDON_ARGS, BCTONE_PACK_ARGS, EMAIL_MAX, EMAIL_REGEX, PLATFORM_SLUG, asciiName, type BctoneAddon } from "./job-contract";
 import { SLUG_REGEX } from "./slug";
 
 export const BCTONE_TIERS = ["free", "umkm", "bisnis", "enterprise"] as const;
@@ -26,6 +26,11 @@ export const INDUSTRY_LABEL: Record<Industry, string> = {
   manufaktur: "Manufaktur & produksi",
   kecantikan: "Salon, barbershop & kecantikan",
   lainnya: "Lainnya / usaha umum",
+  hotel: "Hotel, guest house & villa",
+  rental: "Rental & sewa (alat, kendaraan)",
+  perkebunan: "Perkebunan & pertanian",
+  laundry: "Laundry & dry clean",
+  logistik: "Logistik & pergudangan (3PL)",
 };
 const ALL: readonly Industry[] = INDUSTRIES;
 
@@ -39,21 +44,30 @@ export interface ModuleDef {
 
 /** Katalog modul (BR-04: hanya modul ini yang diprovision; kebutuhan di luar katalog = "Butuh Konsultan"). */
 export const MODULES: readonly ModuleDef[] = [
-  { code: "pos", name: "Kasir (POS)", desc: "Penjualan di outlet, struk, metode bayar", tier: "free", industries: ["fnb", "retail", "bengkel", "kecantikan"] },
-  { code: "inventory", name: "Stok", desc: "Stok barang/bahan, mutasi, stock opname", tier: "free", industries: ["fnb", "retail", "bengkel", "distribusi", "manufaktur", "kecantikan", "lainnya"] },
+  { code: "pos", name: "Kasir (POS)", desc: "Penjualan di outlet, struk, metode bayar", tier: "free", industries: ["fnb", "retail", "bengkel", "kecantikan", "hotel", "laundry"] },
+  { code: "inventory", name: "Stok", desc: "Stok barang/bahan, mutasi, stock opname", tier: "free", industries: ["fnb", "retail", "bengkel", "distribusi", "manufaktur", "kecantikan", "lainnya", "hotel", "rental", "perkebunan", "laundry", "logistik"] },
   { code: "invoicing", name: "Faktur & piutang", desc: "Faktur pelanggan, pembayaran, piutang", tier: "free", industries: ALL },
   { code: "project", name: "Proyek & tugas", desc: "Proyek klien, tugas, tahapan, tenggat", tier: "free", industries: ["jasa", "lainnya"] },
   { code: "repair", name: "Order servis", desc: "Penerimaan unit, perbaikan, suku cadang", tier: "free", industries: ["bengkel"] },
+  // owner 2026-12-22: modul vertikal pack baru (bctone_* dipasang oleh pack, scripts/bctone-tenant-config.sh)
+  { code: "laundry", name: "Order laundry", desc: "Nota, tahap cuci, janji selesai, label", tier: "free", industries: ["laundry"] },
+  { code: "rental", name: "Sewa unit & armada", desc: "Periode & tarif sewa, ketersediaan, serah-terima, kendaraan", tier: "free", industries: ["rental"] },
+  { code: "hotel", name: "Reservasi & kamar", desc: "Reservasi, check-in/out, folio, housekeeping, room charge", tier: "umkm", industries: ["hotel"] },
+  { code: "plantation", name: "Kebun & panen", desc: "Blok, catatan panen, timbangan, petani plasma", tier: "umkm", industries: ["perkebunan"] },
+  { code: "warehouse_3pl", name: "Gudang titipan (3PL)", desc: "Kontrak simpan & handling, tagihan bulanan per pemilik", tier: "umkm", industries: ["logistik"] },
+  { code: "barcode", name: "Scan barcode gudang", desc: "Terima, kirim, transfer & stock opname dengan scanner/kamera", tier: "umkm", industries: ["retail", "distribusi", "manufaktur", "logistik"] },
   { code: "restaurant", name: "Meja & dapur", desc: "Denah meja, pesanan ke dapur, split bill", tier: "umkm", industries: ["fnb"] },
-  { code: "purchase", name: "Pembelian", desc: "PO ke pemasok, penerimaan barang", tier: "umkm", industries: ["fnb", "retail", "bengkel", "distribusi", "manufaktur", "lainnya"] },
+  { code: "purchase", name: "Pembelian", desc: "PO ke pemasok, penerimaan barang", tier: "umkm", industries: ["fnb", "retail", "bengkel", "distribusi", "manufaktur", "lainnya", "perkebunan", "logistik"] },
   { code: "loyalty", name: "Member & poin", desc: "Kartu member, poin, promo", tier: "umkm", industries: ["fnb", "retail", "kecantikan"] },
-  { code: "sales", name: "Penjualan B2B", desc: "Penawaran, sales order, pengiriman", tier: "umkm", industries: ["retail", "jasa", "bengkel", "distribusi", "manufaktur", "lainnya"] },
+  { code: "sales", name: "Penjualan B2B", desc: "Penawaran, sales order, pengiriman", tier: "umkm", industries: ["retail", "jasa", "bengkel", "distribusi", "manufaktur", "lainnya", "hotel", "rental", "perkebunan", "laundry", "logistik"] },
   { code: "crm", name: "CRM & prospek", desc: "Pipeline prospek, aktivitas, peluang penjualan", tier: "umkm", industries: ["jasa", "distribusi", "manufaktur", "lainnya"] },
   { code: "timesheet", name: "Timesheet & tagih per jam", desc: "Catat jam kerja tim, tagih klien per jam/milestone", tier: "umkm", industries: ["jasa"] },
   { code: "manufacturing", name: "Produksi (BoM)", desc: "Bill of materials, perintah produksi, bahan baku", tier: "umkm", industries: ["manufaktur"] },
   { code: "web_profile", name: "Web profil", desc: "Situs profil bisnis dari template", tier: "umkm", industries: ALL },
   { code: "accounting", name: "Akuntansi lengkap", desc: "Jurnal, laporan keuangan, pajak", tier: "bisnis", industries: ALL },
   { code: "hr", name: "Karyawan & absensi", desc: "Data karyawan, shift, absensi", tier: "bisnis", industries: ALL },
+  // add-on (BCTONE_ADDON_ARGS): dipasang lepas dari pack bila dipilih → bctone_tenant_config args.addons
+  { code: "payroll", name: "Penggajian", desc: "Slip gaji, PPh 21 TER, BPJS, THR, lembur & cuti", tier: "bisnis", industries: ALL },
   { code: "recipe", name: "Resep & produksi", desc: "Bill of materials, produksi dapur pusat", tier: "bisnis", industries: ["fnb"] },
   { code: "customer_app", name: "Aplikasi pelanggan", desc: "APK pelanggan dengan brand Anda", tier: "bisnis", industries: ["fnb", "retail", "kecantikan"] },
 ];
@@ -130,8 +144,15 @@ export const businessSchema = z
   .object({
     industry: z.enum(INDUSTRIES),
     outlets: z.coerce.number().int().min(1).max(500),
+    /** Status pajak (owner 2026-12-22): non-PKP → company "Tidak Kena PPN" saat provisioning. */
+    pkp: z.enum(["pkp", "non_pkp"]).transform((v) => v === "non_pkp"),
   })
   .strict();
+
+/** Modul katalog yang juga add-on job (args.addons), urutan BCTONE_ADDON_ARGS. */
+export function addonsFor(modules: readonly string[] | null | undefined): BctoneAddon[] {
+  return BCTONE_ADDON_ARGS.filter((a) => modules?.includes(a));
+}
 
 /** Modul: checkbox `m_<code>` (hanya kode katalog untuk industri ini) + `extra_needs` teks bebas opsional. */
 export function parseModules(raw: Record<string, string>, industry: Industry): { ok: true; modules: string[]; extra: string | null } | { ok: false } {

@@ -14,7 +14,9 @@ describe("business-terms", () => {
     expect(order).toEqual({
       fnb: "Pesanan", retail: "Pesanan", kecantikan: "Pesanan", lainnya: "Pesanan", distribusi: "Sales Order",
       jasa: "Order Jasa", bengkel: "Order Servis", manufaktur: "Order Produksi", proyek: "Order Kerja",
+      hotel: "Reservasi", rental: "Kontrak Sewa", perkebunan: "Sales Order", laundry: "Order Laundry", logistik: "Order Layanan",
     });
+    expect(flowText(businessTerms("rental"))).toBe("Penawaran → Kontrak Sewa → Disewa → Ditagih → Lunas");
     expect(flowText(businessTerms("proyek"))).toBe("Penawaran → Order Kerja → Produksi → BAST → Ditagih → Lunas");
     expect(flowText(businessTerms("retail"))).toBe("Penawaran → Pesanan → Dikirim/Selesai → Ditagih → Lunas");
     expect(flowText(businessTerms("bengkel"))).toBe("Penawaran → Order Servis → Dikerjakan → Ditagih → Lunas");

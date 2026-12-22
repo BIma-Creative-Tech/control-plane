@@ -38,6 +38,11 @@ const TERMS: Record<BusinessType, BusinessTerms> = {
   jasa: { order: "Order Jasa", work: "Dikerjakan", hasBast: false, board: "jasa" },
   bengkel: { order: "Order Servis", work: "Dikerjakan", hasBast: false, board: "bengkel" },
   manufaktur: { order: "Order Produksi", work: "Produksi", hasBast: false, board: false },
+  hotel: { order: "Reservasi", work: "Menginap", hasBast: false, board: false },
+  rental: { order: "Kontrak Sewa", work: "Disewa", hasBast: false, board: false },
+  perkebunan: { order: "Sales Order", work: "Dikirim", hasBast: false, board: false },
+  laundry: { order: "Order Laundry", work: "Diproses", hasBast: false, board: false },
+  logistik: { order: "Order Layanan", work: "Diproses", hasBast: false, board: false },
   proyek: { order: "Order Kerja", work: "Produksi", hasBast: true, board: false },
 };
 
