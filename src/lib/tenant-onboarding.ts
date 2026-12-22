@@ -19,6 +19,7 @@ import {
   dbNameFor,
   defaultHost,
   isValidHostForEnv,
+  type BctoneAddon,
   type BctonePack,
   type BridgeJobType,
   type Instance,
@@ -83,6 +84,9 @@ export interface OnboardingInput {
   planId: string | null;
   /** ADR 0019: paket modul industri untuk paket BCTOne (diabaikan untuk plan non-`bctone-*`). */
   pack?: BctonePack | null | undefined;
+  /** Add-on katalog (mis. payroll) dan status non-PKP → `bctone_tenant_config` args.addons / args.non_pkp. */
+  addons?: readonly BctoneAddon[] | undefined;
+  nonPkp?: boolean | undefined;
   /** Klien bebas tagihan (registrasi BCTOne disetujui owner sebagai internal) — diset sebelum langganan dibuat. */
   billingExempt?: boolean | undefined;
 }
@@ -124,6 +128,8 @@ const common = {
     .transform((v) => (v === "" ? undefined : v))
     .pipe(z.enum(BCTONE_PACK_ARGS).optional())
     .optional(),
+  addon_payroll: checkbox,
+  non_pkp: checkbox,
 };
 
 /** Field per instance: prod-inst → prod (+ demo opsional dengan host wajib); staging-inst → staging. */
@@ -171,7 +177,12 @@ export function parseOnboardingForm(
 
   return {
     success: true,
-    data: { slug: d.slug, name: d.name, brand: d.brand ?? null, adminEmail: d.admin_email, adminName, envs, planId: d.plan_id ?? null, ...(d.pack ? { pack: d.pack } : {}) },
+    data: {
+      slug: d.slug, name: d.name, brand: d.brand ?? null, adminEmail: d.admin_email, adminName, envs, planId: d.plan_id ?? null,
+      ...(d.pack ? { pack: d.pack } : {}),
+      ...(d.addon_payroll ? { addons: ["payroll"] as const } : {}),
+      ...(d.non_pkp ? { nonPkp: true } : {}),
+    },
   };
 }
 
@@ -222,7 +233,15 @@ export function buildOnboardingSteps(p: {
   adminEmail: string;
   adminName: string | null;
   /** ADR 0019: paket BCTOne → `bctone_tenant_config` per env tepat setelah DB dibuat (sebelum route/SSO). */
-  bctone?: { plan: "bctone-free" | "bctone-umkm" | "bctone-bisnis"; limits: Record<string, number>; pack: BctonePack | null } | undefined;
+  bctone?:
+    | {
+        plan: "bctone-free" | "bctone-umkm" | "bctone-bisnis";
+        limits: Record<string, number>;
+        pack: BctonePack | null;
+        addons?: readonly BctoneAddon[] | undefined;
+        nonPkp?: boolean | undefined;
+      }
+    | undefined;
 }): ChainStep[] {
   const steps: ChainStep[] = [{ type: "kc_org_ensure", env: p.realmEnv, args: { tenant_id: p.tenantId } }];
   for (const e of p.envs) {
@@ -233,7 +252,14 @@ export function buildOnboardingSteps(p: {
             {
               type: "bctone_tenant_config" as const,
               env: e.kind,
-              args: { plan: p.bctone.plan, enabled: true, limits: p.bctone.limits, ...(p.bctone.pack ? { pack: p.bctone.pack } : {}) },
+              args: {
+                plan: p.bctone.plan,
+                enabled: true,
+                limits: p.bctone.limits,
+                ...(p.bctone.pack ? { pack: p.bctone.pack } : {}),
+                ...(p.bctone.addons?.length ? { addons: [...p.bctone.addons] } : {}),
+                ...(p.bctone.nonPkp ? { non_pkp: true } : {}),
+              },
             },
           ]
         : []),

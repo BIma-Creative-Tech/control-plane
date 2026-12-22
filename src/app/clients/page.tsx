@@ -59,6 +59,12 @@ function OnboardingForm({ instance, plans }: { instance: Instance; plans: { id: 
               ))}
             </select>
           </label>
+          <label className="flex items-center gap-1">
+            <input type="checkbox" name="addon_payroll" /> Add-on Penggajian
+          </label>
+          <label className="flex items-center gap-1">
+            <input type="checkbox" name="non_pkp" /> Non-PKP (tanpa PPN)
+          </label>
           <span className="text-xs text-slate-500">
             Plan biasa: langganan implementasi. Paket bctone-*: langganan self-serve aktif + konfigurasi tenant (agen kuota, pack modul)
             otomatis setelah DB dibuat.

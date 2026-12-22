@@ -123,7 +123,7 @@ export async function registerBusinessAction(formData: FormData): Promise<void> 
   // ganti industri → pilihan modul lama tidak berlaku
   // ganti industri → modul & paket lama tidak berlaku (null = belum diisi; halaman memakai default modul gratis)
   const reset = r.industry && r.industry !== p.data.industry ? { modules: null, extraNeeds: null, tier: null } : {};
-  await saveStep(getDb(), r.id, { industry: p.data.industry, outlets: p.data.outlets, ...reset });
+  await saveStep(getDb(), r.id, { industry: p.data.industry, outlets: p.data.outlets, nonPkp: p.data.pkp, ...reset });
   go("modul");
 }
 

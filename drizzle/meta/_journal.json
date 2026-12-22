@@ -99,6 +99,13 @@
       "when": 1797732566203,
       "tag": "0013_clients_industry",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1797953388978,
+      "tag": "0014_bctone_new_packs",
+      "breakpoints": true
     }
   ]
 }

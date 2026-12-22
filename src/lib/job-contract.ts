@@ -266,8 +266,14 @@ export const TENANT_CHECK_MODES = ["off", "compat", "strict"] as const;
 /** ADR 0019 — = BCTONE_PLANS / BCTONE_METRICS / BCTONE_PACKS dispatcher. */
 export const BCTONE_PLAN_ARGS = ["bctone-free", "bctone-umkm", "bctone-bisnis"] as const;
 export const BCTONE_METRIC_ARGS = ["users", "devices", "outlets", "trx_per_month", "omzet_per_month", "ai_prompts_per_day"] as const;
-export const BCTONE_PACK_ARGS = ["fnb", "retail", "jasa", "bengkel", "distribusi", "manufaktur", "kecantikan", "lainnya"] as const;
+export const BCTONE_PACK_ARGS = [
+  "fnb", "retail", "jasa", "bengkel", "distribusi", "manufaktur", "kecantikan", "lainnya",
+  "hotel", "rental", "perkebunan", "laundry", "logistik",
+] as const;
 export type BctonePack = (typeof BCTONE_PACK_ARGS)[number];
+/** = BCTONE_ADDONS dispatcher 1.6.0: modul katalog di luar pack (modul Odoo-nya di scripts/bctone-tenant-config.sh). */
+export const BCTONE_ADDON_ARGS = ["payroll"] as const;
+export type BctoneAddon = (typeof BCTONE_ADDON_ARGS)[number];
 export const BCTONE_LIMIT_MAX = 999_999_999_999;
 const bctoneLimit = z.number().int().min(0).max(BCTONE_LIMIT_MAX);
 /** kc_realm_sync apply di env ini wajib `approve=true`. */
@@ -344,8 +350,15 @@ export const argsSchemas = {
       enabled: z.boolean(),
       limits: z.object(Object.fromEntries(BCTONE_METRIC_ARGS.map((m) => [m, bctoneLimit.optional()]))).strict().optional(),
       pack: z.enum(BCTONE_PACK_ARGS).optional(),
+      addons: z
+        .array(z.enum(BCTONE_ADDON_ARGS))
+        .max(BCTONE_ADDON_ARGS.length)
+        .refine((a) => new Set(a).size === a.length, "duplikat")
+        .optional(),
+      non_pkp: z.boolean().optional(),
     })
-    .strict(),
+    .strict()
+    .refine((a) => a.enabled || (!a.pack && !a.addons && !a.non_pkp), "pack/addons/non_pkp hanya bila enabled"),
 } as const satisfies Record<BridgeJobType, z.ZodType>;
 
 export type JobArgs = { [K in BridgeJobType]: z.infer<(typeof argsSchemas)[K]> };

@@ -195,7 +195,7 @@ export const clients = pgTable(
     uniqueIndex("clients_slug_uq").on(t.slug),
     check(
       "clients_industry",
-      sql`${t.industry} IS NULL OR ${t.industry} IN ('fnb','retail','jasa','bengkel','distribusi','manufaktur','kecantikan','lainnya','proyek')`,
+      sql`${t.industry} IS NULL OR ${t.industry} IN ('fnb','retail','jasa','bengkel','distribusi','manufaktur','kecantikan','lainnya','hotel','rental','perkebunan','laundry','logistik','proyek')`,
     ),
     check("clients_slug_format", sql`${t.slug} ~ '^[a-z0-9-]{3,30}$'`),
     uniqueIndex("clients_one_platform_uq").on(t.isPlatform).where(sql`${t.isPlatform}`),
@@ -782,6 +782,8 @@ export const bctoneRegistrations = pgTable(
     industry: text("industry"),
     outlets: integer("outlets"),
     modules: jsonb("modules").$type<string[]>(),
+    /** Status pajak (langkah bisnis): true = non-PKP (tanpa PPN) → `bctone_tenant_config` non_pkp; null = belum diisi. */
+    nonPkp: boolean("non_pkp"),
     extraNeeds: text("extra_needs"),
     tier: text("tier"),
     aiConsent: aiConsent("ai_consent"),
@@ -809,7 +811,7 @@ export const bctoneRegistrations = pgTable(
     check("bctone_reg_tier", sql`${t.tier} IS NULL OR ${t.tier} IN ('free','umkm','bisnis')`),
     check(
       "bctone_reg_industry",
-      sql`${t.industry} IS NULL OR ${t.industry} IN ('fnb','retail','jasa','bengkel','distribusi','manufaktur','kecantikan','lainnya')`,
+      sql`${t.industry} IS NULL OR ${t.industry} IN ('fnb','retail','jasa','bengkel','distribusi','manufaktur','kecantikan','lainnya','hotel','rental','perkebunan','laundry','logistik')`,
     ),
   ],
 );

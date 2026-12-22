@@ -1,9 +1,9 @@
 dispatcher-fixtures.json — salinan APA ADANYA (jangan diedit di sini) dari:
   repo     : infra (github BIma-Creative-Tech/infra)
-  branch   : feat/bctone-packs-more (ADR 0019, dispatcher 1.5.0 — 6 pack industri baru)
-  commit   : 95cdfe3
+  branch   : feat/bctone-new-packs (ADR 0019, dispatcher 1.6.0 — 5 pack vertikal, addons payroll, non_pkp)
+  commit   : a359f6e
   path     : scripts/infra-job/contract/fixtures.json
-  sha256   : 4a4e964a9e776e745001599f0558cd6f4b47d74921cb51dce860d850ee6c7845
+  sha256   : 250ba68a6442520a46d617092e187c842799f63c34582bbc24226ddeab522eaa
 Riwayat: plan 05 = feat/infra-job-dispatcher 1bcfe0a (sha256 ee4e6db1…); SaaS Fase 1 (dispatcher 1.1.0, 10 tipe baru)
-= f175457 (8651a117…); 1.4.0 pack fnb|retail = 16bcefb (e96f8512…); kontrak v1.2 QA (arg adopt) = commit di atas. Dipakai tests/unit/dispatcher-contract.test.ts (hash diverifikasi di test). Bila dispatcher mengubah
+= f175457 (8651a117…); 1.4.0 pack fnb|retail = 16bcefb (e96f8512…); 1.5.0 6 pack = 95cdfe3 (4a4e964a…); kontrak v1.2 QA (arg adopt) = commit di atas. Dipakai tests/unit/dispatcher-contract.test.ts (hash diverifikasi di test). Bila dispatcher mengubah
 kontrak: salin ulang file, perbarui commit + sha256 di sini, jalankan npm test.
