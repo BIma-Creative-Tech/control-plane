@@ -9,6 +9,15 @@ Image dibangun CI dan di-push ke `ghcr.io/bima-creative-tech/control-plane` (`:s
 
 ## [Unreleased]
 
+### Added
+
+- (2026-12-22) BCTOne: 5 jenis usaha/pack baru (owner 2026-12-22) — `hotel`, `rental`, `perkebunan`, `laundry`,
+  `logistik` (BCTONE_PACK_ARGS, label /daftar + onboarding, CHECK `clients.industry`/`bctone_registrations.industry`
+  migrasi 0014, istilah dashboard). Modul katalog baru: laundry, rental, hotel, plantation, warehouse_3pl, barcode, dan
+  add-on **Penggajian** (`payroll`, tier bisnis, semua industri) → `bctone_tenant_config` `args.addons`. Langkah bisnis
+  /daftar menanyakan **status pajak** (kolom `bctone_registrations.non_pkp`) → `args.non_pkp`; form onboarding
+  superadmin punya checkbox Add-on Penggajian dan Non-PKP. Butuh dispatcher infra 1.6.0 (fixtures dari infra a359f6e).
+
 ### Changed
 
 - (2026-12-16) CI `security.yml`: job `docker-image` jalan setelah semua job pemeriksaan hijau dan push image ke
